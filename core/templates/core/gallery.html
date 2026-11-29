@@ -1,0 +1,2 @@
+{% extends "core/base.html" %}{% block title %}Galerie{% endblock %}
+{% block content %}<div class="page-title"><span class="eyebrow">NOS SOUVENIRS</span><h1>Galerie</h1><p>Les moments partagés par la communauté.</p></div><div class="gallery-grid">{% for x in images %}<figure class="gallery-item"><img src="{{ x.image.url }}" alt="{{ x.title }}"><figcaption><b>{{ x.title }}</b><p>{{ x.caption }}</p></figcaption></figure>{% empty %}<div class="empty-card">La galerie sera bientôt enrichie.</div>{% endfor %}</div>{% endblock %}

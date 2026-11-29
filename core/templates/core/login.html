@@ -1,0 +1,3 @@
+{% extends "core/base.html" %}{% block title %}Connexion{% endblock %}
+{% block content %}<section class="auth-wrap"><div class="auth-card"><span class="eyebrow">ESPACE MEMBRE</span><h1>Heureux de vous revoir.</h1><p>Connectez-vous pour retrouver votre communauté.</p>
+<form method="post" class="form">{% csrf_token %}{{ form.as_p }}<button class="btn btn-primary full">Se connecter</button></form><p class="auth-bottom">Pas encore membre ? <a href="{% url 'register' %}">Créer un compte</a></p></div></section>{% endblock %}

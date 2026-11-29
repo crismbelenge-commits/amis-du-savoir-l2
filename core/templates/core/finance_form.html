@@ -1,0 +1,6 @@
+{% extends "core/base.html" %}
+{% block title %}{{ title }} · Caisse{% endblock %}
+{% block content %}
+<div class="page-title"><a class="back-link" href="{% url 'finance' %}">← Retour à la caisse</a><span class="eyebrow">TRÉSORERIE</span><h1>{{ title }}</h1><p>Vérifiez les informations avant de valider l'enregistrement.</p></div>
+<section class="panel form-panel"><form method="post" enctype="multipart/form-data" class="form finance-form">{% csrf_token %}{{ form.as_p }}<button class="btn btn-primary" type="submit">Enregistrer</button></form></section>
+{% endblock %}

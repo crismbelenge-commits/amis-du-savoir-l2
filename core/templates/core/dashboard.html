@@ -1,0 +1,214 @@
+﻿{% extends "core/base.html" %}
+
+{% block title %}Mon espace | Amis du Savoir{% endblock %}
+
+{% block content %}
+
+<div class="dashboard-head">
+    <div>
+        <span class="eyebrow">ESPACE PERSONNEL</span>
+        <h1>{{ greeting }} {{ user.first_name|default:user.username }} 👋</h1>
+        <p>Voici ce qui se passe dans votre communauté.</p>
+    </div>
+    <a class="btn btn-primary" href="{% url 'topics' %}">
+        Nouvelle discussion +
+    </a>
+</div>
+
+<div class="metric-grid">
+    <div class="metric">
+        <span class="metric-label">Matières</span>
+        <strong>{{ subjects_count }}</strong>
+        <small>Votre espace pédagogique</small>
+    </div>
+
+    <div class="metric">
+        <span class="metric-label">Cours disponibles</span>
+        <strong>{{ courses_count }}</strong>
+        <small>Supports à consulter</small>
+    </div>
+
+    <div class="metric">
+        <span class="metric-label">Discussions</span>
+        <strong>{{ topics_count }}</strong>
+        <small>Échanges de la communauté</small>
+    </div>
+
+    <div class="metric">
+        <span class="metric-label">Messages non lus</span>
+        <strong>{{ unread }}</strong>
+        <small>Dans votre messagerie</small>
+    </div>
+</div>
+
+{% if financial_dashboard %}
+
+<section class="financial-dashboard">
+
+    <div class="financial-dashboard-heading">
+        <div>
+            <span class="eyebrow">GESTION DE LA CAISSE</span>
+            <h2>Tableau de bord financier</h2>
+            <p>Situation du mois en cours et évolution sur six mois.</p>
+        </div>
+        <a class="btn btn-primary" href="{% url 'finance' %}">
+            Ouvrir la caisse
+        </a>
+    </div>
+
+    <div class="financial-metrics">
+
+        <div class="financial-card">
+            <span>Recettes du mois</span>
+            <strong>{{ current_income|floatformat:2 }} FC</strong>
+            <small>Total des cotisations et autres recettes</small>
+        </div>
+
+        <div class="financial-card">
+            <span>Dépenses du mois</span>
+            <strong>{{ current_expenses|floatformat:2 }} FC</strong>
+            <small>Total des dépenses enregistrées</small>
+        </div>
+
+        <div class="financial-card financial-balance">
+            <span>Solde du mois</span>
+            <strong>{{ current_balance|floatformat:2 }} FC</strong>
+            <small>Recettes moins dépenses du mois</small>
+        </div>
+
+    </div>
+
+    <section class="chart-panel">
+        <div class="chart-heading">
+            <div>
+                <h3>Évolution financière</h3>
+                <p>Comparaison des recettes et des dépenses sur six mois.</p>
+            </div>
+            <span class="chart-legend">
+                <span class="legend-income"></span> Recettes
+                <span class="legend-expenses"></span> Dépenses
+            </span>
+        </div>
+
+        <div class="monthly-chart">
+            {% for item in monthly_data %}
+            <div class="month-chart-row">
+
+                <div class="month-chart-label">{{ item.label }}</div>
+
+                <div class="month-bars">
+                    <div class="bar-line">
+                        <span class="bar-caption">Recettes</span>
+                        <div class="bar-track">
+                            <div class="bar-fill bar-income"
+                                 style="width:{{ item.income_width }}%">
+                            </div>
+                        </div>
+                        <strong>{{ item.income|floatformat:2 }} FC</strong>
+                    </div>
+
+                    <div class="bar-line">
+                        <span class="bar-caption">Dépenses</span>
+                        <div class="bar-track">
+                            <div class="bar-fill bar-expenses"
+                                 style="width:{{ item.expenses_width }}%">
+                            </div>
+                        </div>
+                        <strong>{{ item.expenses|floatformat:2 }} FC</strong>
+                    </div>
+                </div>
+
+                <div class="month-balance">
+                    Solde :
+                    <b>{{ item.balance|floatformat:2 }} FC</b>
+                </div>
+
+            </div>
+            {% empty %}
+            <p class="empty-state">Aucune donnée financière disponible.</p>
+            {% endfor %}
+        </div>
+    </section>
+
+    <section class="chart-panel weekly-chart-panel">
+        <div class="chart-heading">
+            <div>
+                <h3>Cotisations hebdomadaires</h3>
+                <p>Montants encaissés pour les quatre semaines du mois.</p>
+            </div>
+        </div>
+
+        <div class="weekly-bars">
+            {% for item in weekly_data %}
+            <div class="weekly-bar-row">
+                <div class="weekly-bar-label">{{ item.label }}</div>
+                <div class="bar-track">
+                    <div class="bar-fill bar-weekly"
+                         style="width:{{ item.width }}%">
+                    </div>
+                </div>
+                <strong>{{ item.amount|floatformat:2 }} FC</strong>
+            </div>
+            {% endfor %}
+        </div>
+    </section>
+
+    <p class="financial-note">
+        Ces chiffres représentent les mouvements enregistrés pendant chaque mois.
+        Le solde mensuel n'inclut pas automatiquement le report des mois précédents.
+    </p>
+
+</section>
+
+{% endif %}
+
+<div class="dashboard-columns">
+
+    <section class="panel">
+        <div class="panel-head">
+            <h2>Dernières annonces</h2>
+            <a href="{% url 'announcements' %}">Tout voir →</a>
+        </div>
+
+        {% for item in announcements %}
+        <div class="list-row">
+            <span class="row-dot"></span>
+            <div>
+                <b>{{ item.title }}</b>
+                <p>{{ item.body|truncatechars:100 }}</p>
+                <small>{{ item.created_at|date:"d/m/Y" }}</small>
+            </div>
+        </div>
+        {% empty %}
+        <p class="empty">Aucune annonce pour le moment.</p>
+        {% endfor %}
+    </section>
+
+    <section class="panel">
+        <div class="panel-head">
+            <h2>À venir</h2>
+            <a href="{% url 'schedule' %}">Calendrier →</a>
+        </div>
+
+        {% for event in events %}
+        <div class="event-row">
+            <div class="date-box">
+                <b>{{ event.starts_at|date:"d" }}</b>
+                <small>{{ event.starts_at|date:"M" }}</small>
+            </div>
+            <div>
+                <b>{{ event.title }}</b>
+                <p>
+                    {{ event.starts_at|date:"H:i" }}
+                    · {{ event.room|default:"Lieu à préciser" }}
+                </p>
+            </div>
+        </div>
+        {% empty %}
+        <p class="empty">Aucune activité programmée.</p>
+        {% endfor %}
+    </section>
+
+</div>
+
+{% endblock %}

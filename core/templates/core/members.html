@@ -1,0 +1,111 @@
+
+{% extends "core/base.html" %}
+
+{% block title %}Les membres | Amis du Savoir{% endblock %}
+
+{% block content %}
+
+<section class="members-page">
+
+    <div class="members-heading">
+        <div>
+            <span class="eyebrow">NOTRE COMMUNAUTÉ</span>
+            <h1>Les membres</h1>
+            <p>Découvrez les étudiants et les responsables de notre communauté.</p>
+        </div>
+
+        <div class="members-total">
+            <strong id="membersCount">{{ members|length }}</strong>
+            <span>Membres inscrits</span>
+        </div>
+    </div>
+
+    <div class="members-toolbar">
+        <div class="members-search">
+            <span>⌕</span>
+            <input
+                type="search"
+                id="memberSearch"
+                placeholder="Rechercher par nom, matricule ou téléphone..."
+                autocomplete="off"
+            >
+        </div>
+    </div>
+
+    <div class="member-grid" id="memberGrid">
+
+       {% for x in members %}
+
+<a href="{% url 'member_detail' x.username %}" class="member-card-link">
+    <div class="member-card">
+
+        <div class="member-avatar">
+            {% if x.member_profile and x.member_profile.avatar %}
+                <img src="{{ x.member_profile.avatar.url }}" alt="Photo de {{ x.username }}">
+            {% else %}
+                {{ x.username|first|upper }}
+            {% endif %}
+        </div>
+
+        <h3>{{ x.get_full_name|default:x.username }}</h3>
+        <p>@{{ x.username }}</p>
+
+        {% if x.member_profile %}
+            <span class="member-role">
+                {{ x.member_profile.get_role_display }}
+            </span>
+        {% else %}
+            <span class="member-role">Étudiant</span>
+        {% endif %}
+
+    </div>
+</a>
+
+{% endfor %}
+
+    </div>
+
+    <p id="noMemberResult" class="empty" hidden>
+        Aucun membre ne correspond à votre recherche.
+    </p>
+
+</section>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const searchInput = document.getElementById("memberSearch");
+    const cards = document.querySelectorAll("[data-member-card]");
+    const count = document.getElementById("membersCount");
+    const noResult = document.getElementById("noMemberResult");
+
+    searchInput.addEventListener("input", function () {
+        const query = this.value
+            .toLowerCase()
+            .normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "")
+            .trim();
+
+        let visible = 0;
+
+        cards.forEach(function (card) {
+            const content = (card.dataset.search || "")
+                .toLowerCase()
+                .normalize("NFD")
+                .replace(/[\u0300-\u036f]/g, "");
+
+            const matches = content.includes(query);
+
+            card.hidden = !matches;
+
+            if (matches) {
+                visible++;
+            }
+        });
+
+        count.textContent = visible;
+        noResult.hidden = visible !== 0;
+    });
+});
+</script>
+
+{% endblock %}

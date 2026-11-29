@@ -1,0 +1,210 @@
+
+{% extends "core/base.html" %}
+
+{% block title %}Profil de {{ member.username }} | Amis du Savoir{% endblock %}
+
+{% block content %}
+
+<section class="member-profile-page">
+
+    <a href="{% url 'members' %}" class="back-link">
+        ← Retour aux membres
+    </a>
+
+    <div class="member-profile-card">
+
+        <div class="member-profile-cover"></div>
+
+        <div class="member-profile-content">
+
+            <div class="member-profile-avatar">
+                {% if member_profile and member_profile.avatar %}
+                    <img src="{{ member_profile.avatar.url }}" alt="Photo de {{ member.username }}">
+                {% else %}
+                    {{ member.username|first|upper }}
+                {% endif %}
+            </div>
+
+            <h1>{{ member.get_full_name|default:member.username }}</h1>
+
+            <p class="member-profile-username">@{{ member.username }}</p>
+
+            {% if member_profile %}
+                <span class="member-role">{{ member_profile.get_role_display }}</span>
+            {% else %}
+                <span class="member-role">Étudiant</span>
+            {% endif %}
+
+            <div class="member-profile-details">
+
+                {% if member_profile %}
+                    <div>
+                        <span>Matricule</span>
+                        <strong>{{ member_profile.matricule|default:"Non renseigné" }}</strong>
+                    </div>
+
+                    <div>
+                        <span>Téléphone</span>
+                        <strong>{{ member_profile.phone|default:"Non renseigné" }}</strong>
+                    </div>
+
+                    <div>
+                        <span>Biographie</span>
+                        <strong>{{ member_profile.bio|default:"Aucune présentation disponible." }}</strong>
+                    </div>
+
+                    <div>
+                        <span>Membre depuis</span>
+                        <strong>{{ member_profile.created_at|date:"d/m/Y" }}</strong>
+                    </div>
+                {% else %}
+                    <p>Ce membre n'a pas encore complété son profil.</p>
+                {% endif %}
+
+            </div>
+
+            {% if member != request.user %}
+                <a class="btn btn-primary member-message-button"
+                   href="{% url 'conversation' member.username %}">
+                    Envoyer un message
+                </a>
+            {% else %}
+                <a class="btn btn-primary member-message-button"
+                   href="{% url 'profile' %}">
+                    Modifier mon profil
+                </a>
+            {% endif %}
+
+        </div>
+    </div>
+
+
+    <!-- PUBLICATIONS DU MEMBRE -->
+
+    <section class="member-publications">
+
+        <h2>Publications de {{ member.first_name|default:member.username }}</h2>
+
+        {% for publication in publications %}
+
+            <article class="publication-card">
+
+                <div class="publication-author">
+
+                    <div class="author-avatar">
+                        {{ publication.author.username|first|upper }}
+                    </div>
+
+                    <div>
+                        <strong>
+                            {{ publication.author.get_full_name|default:publication.author.username }}
+                        </strong>
+
+                        <small>
+                            {{ publication.created_at|date:"d/m/Y à H:i" }}
+                        </small>
+                    </div>
+
+                </div>
+
+                {% if publication.content %}
+                    <div class="publication-content">
+                        {{ publication.content|linebreaksbr }}
+                    </div>
+                {% endif %}
+
+                {% if publication.images.all %}
+                    <div class="publication-images">
+                        {% for photo in publication.images.all %}
+                            <img
+                                src="{{ photo.image.url }}"
+                                alt="Photo publiée"
+                                loading="lazy"
+                            >
+                        {% endfor %}
+                    </div>
+                {% endif %}
+
+                <div class="publication-actions">
+
+                    <form method="POST" action="{% url 'publication_like' publication.pk %}">
+                        {% csrf_token %}
+
+                        <input
+                            type="hidden"
+                            name="next"
+                            value="{% url 'member_detail' member.username %}"
+                        >
+
+                        {% if publication.user_liked %}
+                            <button type="submit" class="liked-button">
+                                ♥ J'aime ({{ publication.likes_count }})
+                            </button>
+                        {% else %}
+                            <button type="submit">
+                                ♡ J'aime ({{ publication.likes_count }})
+                            </button>
+                        {% endif %}
+                    </form>
+
+                    <span>
+                        {{ publication.comments_count }} commentaire(s)
+                    </span>
+
+                </div>
+
+                <div class="publication-comments">
+
+                    {% for comment in publication.comments.all %}
+
+                        <div class="comment">
+                            <strong>{{ comment.author.username }}</strong>
+
+                            <span>{{ comment.content }}</span>
+
+                            <small>
+                                {{ comment.created_at|date:"d/m/Y H:i" }}
+                            </small>
+                        </div>
+
+                    {% empty %}
+                        <p>Aucun commentaire pour le moment.</p>
+                    {% endfor %}
+
+                    <form method="POST" action="{% url 'publication_comment' publication.pk %}">
+                        {% csrf_token %}
+
+                        <input
+                            type="hidden"
+                            name="next"
+                            value="{% url 'member_detail' member.username %}"
+                        >
+
+                        <input
+                            type="text"
+                            name="content"
+                            placeholder="Écrire un commentaire..."
+                            maxlength="500"
+                            required
+                        >
+
+                        <button type="submit">Envoyer</button>
+                    </form>
+
+                </div>
+
+            </article>
+
+        {% empty %}
+
+            <div class="empty-feed">
+                <p>Ce membre n'a encore publié aucun contenu.</p>
+            </div>
+
+        {% endfor %}
+
+    </section>
+
+</section>
+
+{% endblock %}

@@ -1,0 +1,264 @@
+
+{% extends "core/base.html" %}
+
+{% block title %}Fil d'actualité | Amis du Savoir{% endblock %}
+
+{% block content %}
+
+<div class="feed-container">
+
+    <div class="feed-header">
+        <h1>Fil d'actualité</h1>
+        <p>
+            Partageons nos idées, nos connaissances
+            et nos actualités.
+        </p>
+    </div>
+
+    {% if messages %}
+        {% for message in messages %}
+            <div class="feed-message">
+                {{ message }}
+            </div>
+        {% endfor %}
+    {% endif %}
+
+
+    <!-- FORMULAIRE DE PUBLICATION -->
+
+    <div class="publication-form">
+
+        <h2>Créer une publication</h2>
+
+        <form
+            method="POST"
+            enctype="multipart/form-data"
+        >
+
+            {% csrf_token %}
+
+            {{ form.content.label_tag }}
+
+            {{ form.content }}
+
+            {% if form.content.errors %}
+                <div class="form-errors">
+                    {{ form.content.errors }}
+                </div>
+            {% endif %}
+
+            <label for="publication-images">
+                Ajouter des photos
+            </label>
+
+            <input
+                type="file"
+                id="publication-images"
+                name="images"
+                accept="image/*"
+                multiple
+            >
+
+            <small>
+                Maximum 5 photos, 5 Mo par photo.
+            </small>
+
+            <button type="submit">
+                Publier
+            </button>
+
+        </form>
+
+    </div>
+
+
+    <!-- LISTE DES PUBLICATIONS -->
+
+    {% for publication in publications %}
+
+        <article class="publication-card">
+
+            <!-- AUTEUR -->
+
+            <div class="publication-author">
+
+                <div class="author-avatar">
+                    {{ publication.author.username|first|upper }}
+                </div>
+
+                <div>
+
+                    <strong>
+
+                        {% if publication.author.first_name %}
+
+                            {{ publication.author.first_name }}
+                            {{ publication.author.last_name }}
+
+                        {% else %}
+
+                            {{ publication.author.username }}
+
+                        {% endif %}
+
+                    </strong>
+
+                    <small>
+                        {{ publication.created_at|date:"d/m/Y à H:i" }}
+                    </small>
+
+                </div>
+
+            </div>
+
+
+            <!-- TEXTE -->
+
+            {% if publication.content %}
+
+                <div class="publication-content">
+                    {{ publication.content|linebreaksbr }}
+                </div>
+
+            {% endif %}
+
+
+            <!-- PHOTOS -->
+
+            {% if publication.images.all %}
+
+                <div class="publication-images">
+
+                    {% for photo in publication.images.all %}
+
+                        <img
+                            src="{{ photo.image.url }}"
+                            alt="Photo publiée"
+                            loading="lazy"
+                        >
+
+                    {% endfor %}
+
+                </div>
+
+            {% endif %}
+
+
+            <!-- ACTIONS -->
+
+            <div class="publication-actions">
+
+                <form
+                    method="POST"
+                    action="{% url 'publication_like' publication.pk %}"
+                >
+
+                    {% csrf_token %}
+
+                    {% if publication.user_liked %}
+
+                        <button
+                            type="submit"
+                            class="liked-button"
+                        >
+                            ♥ J'aime
+                            ({{ publication.likes_count }})
+                        </button>
+
+                    {% else %}
+
+                        <button type="submit">
+                            ♡ J'aime
+                            ({{ publication.likes_count }})
+                        </button>
+
+                    {% endif %}
+
+                </form>
+
+                <span>
+                    {{ publication.comments_count }}
+                    commentaire(s)
+                </span>
+
+            </div>
+
+
+            <!-- COMMENTAIRES -->
+
+            <div class="publication-comments">
+
+                {% for comment in publication.comments.all %}
+
+                    <div class="comment">
+
+                        <strong>
+                            {{ comment.author.username }}
+                        </strong>
+
+                        <span>
+                            {{ comment.content }}
+                        </span>
+
+                        <small>
+                            {{ comment.created_at|date:"d/m/Y H:i" }}
+                        </small>
+
+                    </div>
+
+                {% empty %}
+
+                    <p>
+                        Aucun commentaire pour le moment.
+                    </p>
+
+                {% endfor %}
+
+
+                <!-- FORMULAIRE COMMENTAIRE -->
+
+                <form
+                    method="POST"
+                    action="{% url 'publication_comment' publication.pk %}"
+                >
+
+                    {% csrf_token %}
+
+                    <input
+                        type="text"
+                        name="content"
+                        placeholder="Écrire un commentaire..."
+                        maxlength="500"
+                        required
+                    >
+
+                    <button type="submit">
+                        Envoyer
+                    </button>
+
+                </form>
+
+            </div>
+
+        </article>
+
+    {% empty %}
+
+        <div class="empty-feed">
+
+            <h3>
+                Aucune publication pour le moment
+            </h3>
+
+            <p>
+                Sois le premier à partager quelque chose
+                avec la communauté !
+            </p>
+
+        </div>
+
+    {% endfor %}
+
+</div>
+
+{% endblock %}

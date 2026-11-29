@@ -1,0 +1,19 @@
+{% extends "core/base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="page-title">
+    <a class="back-link" href="{% url cancel_url %}">Retour ? la caisse</a>
+    <span class="eyebrow">CONFIRMATION</span>
+    <h1>{{ title }}</h1>
+</div>
+<section class="panel form-panel">
+    <p>Voulez-vous vraiment supprimer {{ object_label }} ?</p>
+    <p><strong>{{ object_description }}</strong></p>
+    <p>Cette op?ration est d?finitive.</p>
+    <form method="post" class="form">
+        {% csrf_token %}
+        <button class="btn btn-primary" type="submit">Confirmer la suppression</button>
+        <a class="btn btn-light" href="{% url cancel_url %}">Annuler</a>
+    </form>
+</section>
+{% endblock %}

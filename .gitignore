@@ -1,0 +1,44 @@
+.venv/
+__pycache__/
+*.py[cod]
+.env
+db.sqlite3
+media/
+staticfiles/
+
+.env
+.env.*
+!.env.example
+*.sqlite3
+
+
+# Sauvegardes et fichiers temporaires
+*.zip
+backup_*/
+sauvegarde_avant_design/
+_debug_*.py
+update_*.py
+
+# Anciennes sauvegardes de fichiers
+*.backup
+*.backup*
+
+# Fichiers de vues alternatifs non utilisés
+core/views_corrige.py
+core/views_sauvegarde.py
+
+# Scripts temporaires de diagnostic et de migration
+cloudinary_check.py
+cloudinary_probe.py
+cloudinary_transfer_profiles.py
+configurer_stockage.py
+tester_upload_cloudinary.py
+
+# Scripts locaux temporaires
+modifier_securite.py
+
+activer_https.py
+
+verifier_env_exemple.py
+
+audit_env_exemple.py
