@@ -1,0 +1,59 @@
+
+{% extends "core/base.html" %}
+
+{% block title %}Corrections des évaluations | Amis du Savoir{% endblock %}
+
+{% block content %}
+
+<div class="page-title">
+    <span class="eyebrow">ADMINISTRATION</span>
+    <h1>Corrections des évaluations</h1>
+    <p>Réponses rédactionnelles qui nécessitent une correction manuelle.</p>
+</div>
+
+<div class="card-grid">
+
+    {% for answer in answers %}
+
+    <article class="content-card">
+
+        <span class="pill important">En attente</span>
+
+        <h3>{{ answer.attempt.quiz.title }}</h3>
+
+        <p>
+            <strong>Étudiant :</strong>
+            {{ answer.attempt.student.get_full_name|default:answer.attempt.student.username }}
+        </p>
+
+        <p>
+            <strong>Question :</strong>
+            {{ answer.question.text|truncatechars:180 }}
+        </p>
+
+        <p>
+            <strong>Points maximum :</strong>
+            {{ answer.question.points }}
+        </p>
+
+        <a
+            href="{% url 'quiz_correct_answer' answer.pk %}"
+            class="btn btn-primary full"
+        >
+            Corriger cette réponse
+        </a>
+
+    </article>
+
+    {% empty %}
+
+    <div class="panel">
+        <h3>Aucune correction en attente</h3>
+        <p>Toutes les réponses rédactionnelles sont corrigées.</p>
+    </div>
+
+    {% endfor %}
+
+</div>
+
+{% endblock %}

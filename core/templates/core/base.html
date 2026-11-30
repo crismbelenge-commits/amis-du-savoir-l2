@@ -1,3 +1,4 @@
+```html
 {% load static %}
 <!doctype html>
 <html lang="fr">
@@ -14,39 +15,106 @@
     <span class="brand-mark">AS</span>
     <span class="brand-name">Amis du <b>Savoir</b><small>COMMUNAUTÉ L2</small></span>
   </a>
+
   <button class="menu-toggle" type="button" aria-label="Ouvrir le menu" aria-expanded="false" aria-controls="primary-nav">☰</button>
+
   <nav class="nav" id="primary-nav" aria-label="Navigation principale">
     <a href="{% url 'home' %}">Accueil</a>
+
     {% if user.is_authenticated %}
-     <a href="{% url 'dashboard' %}">Espace membre</a>
-<a href="{% url 'members' %}">Membres</a>
-<a href="{% url 'subjects' %}">Cours</a>
+      <a href="{% url 'dashboard' %}">Espace membre</a>
+      <a href="{% url 'members' %}">Membres</a>
+      <a href="{% url 'subjects' %}">Cours</a>
       <a href="{% url 'topics' %}">Discussion</a>
+      <a href="{% url 'quiz_list' %}">Évaluations</a>
+      <a href="/quiz/resultats/">Résultats des quiz</a>
       <a href="{% url 'finance' %}">Caisse</a>
       <a href="{% url 'inbox' %}">Messages</a>
+
+      {% if user.is_superuser or user.member_profile.role == "ADMIN" %}
+        <a href="{% url 'quiz_correction_list' %}">Corrections des quiz</a>
+      {% endif %}
+
       <a class="nav-user" href="{% url 'profile' %}">{{ user.first_name|default:user.username }}</a>
-      <form method="post" action="{% url 'logout' %}" class="logout-form">{% csrf_token %}<button class="btn btn-outline small" type="submit">Déconnexion</button></form>
+
+      <form method="post" action="{% url 'logout' %}" class="logout-form">
+        {% csrf_token %}
+        <button class="btn btn-outline small" type="submit">Déconnexion</button>
+      </form>
     {% else %}
       <a href="{% url 'login' %}">Connexion</a>
       <a class="btn btn-primary small" href="{% url 'register' %}">Rejoindre</a>
     {% endif %}
   </nav>
 </header>
+
 {% if user.is_authenticated %}
 <nav class="quickbar" aria-label="Accès rapide">
-  <a href="{% url 'dashboard' %}"><span class="quick-icon">⌂</span><span>Accueil</span></a>
-<a href="{% url 'members' %}"><span class="quick-icon">♧</span><span>Membres</span></a>
-  <a href="{% url 'courses' %}"><span class="quick-icon">▤</span><span>Cours</span></a>
-  <a href="{% url 'topics' %}"><span class="quick-icon">☏</span><span>Discussion</span></a>
-  <a href="{% url 'finance' %}"><span class="quick-icon">₣</span><span>Caisse</span></a>
-  <a href="{% url 'profile' %}"><span class="quick-icon">☺</span><span>Profil</span></a>
+
+  <a href="{% url 'dashboard' %}">
+    <span class="quick-icon">⌂</span>
+    <span>Accueil</span>
+  </a>
+
+  <a href="{% url 'members' %}">
+    <span class="quick-icon">♧</span>
+    <span>Membres</span>
+  </a>
+
+  <a href="{% url 'courses' %}">
+    <span class="quick-icon">▤</span>
+    <span>Cours</span>
+  </a>
+
+  <a href="{% url 'topics' %}">
+    <span class="quick-icon">☏</span>
+    <span>Discussion</span>
+  </a>
+
+  <a href="{% url 'quiz_list' %}">
+    <span class="quick-icon">📝</span>
+    <span>Quiz</span>
+  </a>
+
+  <a href="/quiz/resultats/">
+    <span class="quick-icon">🏆</span>
+    <span>Résultats</span>
+  </a>
+
+  <a href="{% url 'finance' %}">
+    <span class="quick-icon">₣</span>
+    <span>Caisse</span>
+  </a>
+
+  <a href="{% url 'profile' %}">
+    <span class="quick-icon">☺</span>
+    <span>Profil</span>
+  </a>
+
 </nav>
 {% endif %}
+
 <main class="page">
-  {% if messages %}<div class="messages" role="status">{% for message in messages %}<div class="alert {{ message.tags }}">{{ message }}</div>{% endfor %}</div>{% endif %}
+  {% if messages %}
+    <div class="messages" role="status">
+      {% for message in messages %}
+        <div class="alert {{ message.tags }}">{{ message }}</div>
+      {% endfor %}
+    </div>
+  {% endif %}
+
   {% block content %}{% endblock %}
 </main>
-<footer class="footer"><div><b>Amis du Savoir L2</b><p>Ensemble pour apprendre, progresser et réussir.</p></div><span>© {% now "Y" %} · Communauté étudiante</span></footer>
+
+<footer class="footer">
+  <div>
+    <b>Amis du Savoir L2</b>
+    <p>Ensemble pour apprendre, progresser et réussir.</p>
+  </div>
+  <span>© {% now "Y" %} · Communauté étudiante</span>
+</footer>
+
 <script src="{% static 'core/js/site.js' %}" defer></script>
 </body>
 </html>
+```
