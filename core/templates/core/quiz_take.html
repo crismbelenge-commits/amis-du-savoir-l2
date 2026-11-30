@@ -1,0 +1,148 @@
+
+{% extends "core/base.html" %}
+
+{% block title %}Passer une évaluation | Amis du Savoir{% endblock %}
+
+{% block content %}
+
+<div class="page-title">
+    <span class="eyebrow">ÉVALUATION EN COURS</span>
+    <h1>{{ attempt.quiz.title }}</h1>
+    <p>{{ attempt.quiz.subject.name }}</p>
+</div>
+
+<div class="quiz-timer panel">
+    <span>Temps restant</span>
+    <strong id="quiz-timer">--:--</strong>
+</div>
+
+<form method="post" id="quiz-form" class="form">
+    {% csrf_token %}
+
+    {% for question in questions %}
+
+    <section class="panel quiz-question">
+
+        <div class="quiz-question-heading">
+            <span class="pill">Question {{ forloop.counter }}</span>
+            <span>{{ question.points }} point(s)</span>
+        </div>
+
+        <h3>{{ question.text }}</h3>
+
+        {% if question.question_type == "MCQ" %}
+
+            <div class="quiz-options">
+                {% for choice in question.choices.all %}
+                <label class="quiz-option">
+                    <input
+                        type="radio"
+                        name="question_{{ question.pk }}"
+                        value="{{ choice.pk }}"
+                    >
+                    <span>{{ choice.text }}</span>
+                </label>
+                {% endfor %}
+            </div>
+
+        {% elif question.question_type == "TRUE_FALSE" %}
+
+            <div class="quiz-options">
+
+                <label class="quiz-option">
+                    <input
+                        type="radio"
+                        name="question_{{ question.pk }}"
+                        value="true"
+                    >
+                    <span>Vrai</span>
+                </label>
+
+                <label class="quiz-option">
+                    <input
+                        type="radio"
+                        name="question_{{ question.pk }}"
+                        value="false"
+                    >
+                    <span>Faux</span>
+                </label>
+
+            </div>
+
+        {% elif question.question_type == "WRITTEN" %}
+
+            <textarea
+                name="question_{{ question.pk }}"
+                rows="5"
+                placeholder="Rédigez votre réponse ici..."
+            ></textarea>
+
+        {% endif %}
+
+    </section>
+
+    {% endfor %}
+
+    <div class="panel">
+        <p>Vérifiez vos réponses avant de soumettre votre évaluation.</p>
+
+        <button type="submit" class="btn btn-primary full" id="submit-quiz">
+            Soumettre mon évaluation
+        </button>
+    </div>
+
+</form>
+
+<script>
+(function () {
+    let remaining = {{ remaining_seconds }};
+    const timer = document.getElementById("quiz-timer");
+    const form = document.getElementById("quiz-form");
+    const button = document.getElementById("submit-quiz");
+
+    if (!timer || !form || !button) return;
+
+    let submitted = false;
+
+    function updateTimer() {
+        const minutes = Math.floor(remaining / 60);
+        const seconds = remaining % 60;
+
+        timer.textContent =
+            String(minutes).padStart(2, "0") + ":" +
+            String(seconds).padStart(2, "0");
+
+        if (remaining <= 0) {
+            if (!submitted) {
+                submitted = true;
+                button.disabled = true;
+                button.textContent = "Temps écoulé...";
+                form.submit();
+            }
+            return;
+        }
+
+        remaining--;
+    }
+
+    updateTimer();
+
+    const interval = setInterval(function () {
+        updateTimer();
+
+        if (remaining <= 0) {
+            clearInterval(interval);
+        }
+    }, 1000);
+
+    form.addEventListener("submit", function () {
+        if (submitted) return;
+        submitted = true;
+        button.disabled = true;
+        button.textContent = "Soumission...";
+        clearInterval(interval);
+    });
+})();
+</script>
+
+{% endblock %}

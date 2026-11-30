@@ -1,0 +1,114 @@
+
+{% extends "core/base.html" %}
+
+{% block title %}Évaluations | Amis du Savoir{% endblock %}
+
+{% block content %}
+
+<div class="page-title">
+    <span class="eyebrow">ESPACE PÉDAGOGIQUE</span>
+    <h1>Mes évaluations</h1>
+    <p>Consultez les évaluations proposées par vos enseignants et suivez vos résultats.</p>
+</div>
+
+<div class="quiz-intro panel">
+    <div>
+        <h2>Préparez-vous et évaluez vos connaissances</h2>
+        <p>
+            Respectez le temps imparti et vérifiez vos réponses
+            avant de soumettre votre travail.
+        </p>
+    </div>
+</div>
+
+<div class="card-grid">
+
+    {% for quiz in quizzes %}
+
+    <article class="content-card quiz-card">
+
+        <small>{{ quiz.subject.name }}</small>
+
+        <h3>{{ quiz.title }}</h3>
+
+        <p>
+            {{ quiz.description|default:"Aucune description disponible."|truncatechars:150 }}
+        </p>
+
+        <div class="quiz-infos">
+            <span>{{ quiz.duration_minutes }} minutes</span>
+            <span>{{ quiz.questions.count }} questions</span>
+        </div>
+
+        <div class="quiz-infos">
+            <span>
+                Tentatives : {{ quiz.attempts_used }}
+                {% if quiz.attempts_limit %}
+                    / {{ quiz.attempts_limit }}
+                {% else %}
+                    / Illimitées
+                {% endif %}
+            </span>
+        </div>
+
+        {% if quiz.has_started %}
+
+            <span class="pill important">Évaluation en cours</span>
+
+            <form method="post" action="{% url 'quiz_start' quiz.pk %}">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-primary full">
+                    Reprendre l'évaluation
+                </button>
+            </form>
+
+        {% elif quiz.can_start %}
+
+            <form method="post" action="{% url 'quiz_start' quiz.pk %}">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-primary full">
+                    Commencer l'évaluation
+                </button>
+            </form>
+
+        {% else %}
+
+            <span class="pill important">Non disponible</span>
+
+            {% if quiz.attempts_limit and quiz.attempts_used >= quiz.attempts_limit %}
+                <p>Vous avez atteint votre limite de tentatives.</p>
+            {% endif %}
+
+        {% endif %}
+
+        {% if quiz.latest_attempt and quiz.latest_attempt.status != "IN_PROGRESS" %}
+
+            <a
+                href="{% url 'quiz_result' quiz.latest_attempt.pk %}"
+                class="btn btn-primary full"
+            >
+                Voir mon résultat
+            </a>
+
+            {% if quiz.latest_attempt.status == "PENDING_REVIEW" %}
+                <span class="pill important">Correction en attente</span>
+            {% elif quiz.latest_attempt.status == "GRADED" %}
+                <span class="pill">Résultat disponible</span>
+            {% endif %}
+
+        {% endif %}
+
+    </article>
+
+    {% empty %}
+
+    <div class="empty-card">
+        <h3>Aucune évaluation disponible</h3>
+        <p>Les enseignants publieront bientôt de nouvelles évaluations.</p>
+    </div>
+
+    {% endfor %}
+
+</div>
+
+{% endblock %}

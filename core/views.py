@@ -1,6 +1,7 @@
 ﻿from io import BytesIO
+from django.contrib.auth import get_user_model
 from xml.sax.saxutils import escape
-
+from django.contrib.auth.models import User
 from django.http import HttpResponse, HttpResponseForbidden
 from django.utils.http import url_has_allowed_host_and_scheme
 from reportlab.lib import colors
@@ -15,7 +16,7 @@ from reportlab.platypus import (
     Table,
     TableStyle,
 )
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 
 from django.contrib import messages
@@ -45,6 +46,21 @@ from .models import (
     Publication,
     PublicationImage,
     PublicationLike,
+    Quiz,
+    Question,
+    Choice,
+    QuizAttempt,
+    QuizAnswer,
+)
+from .forms import (
+    RegisterForm,
+    TopicForm,
+    ReplyForm,
+    DirectMessageForm,
+    ProfileForm,
+    PublicationForm,
+    PublicationCommentForm,
+    QuizAnswerGradingForm,
 )
 
 from .forms import (
@@ -93,11 +109,14 @@ def register(request):
 
 
 @login_required
+
 def dashboard(request):
     unread = DirectMessage.objects.filter(
         recipient=request.user,
         read_at__isnull=True
     ).count()
+
+   
     current_hour = timezone.localtime().hour
 
     if 5 <= current_hour < 12:
@@ -107,7 +126,7 @@ def dashboard(request):
     else:
         greeting = "Bonsoir"
 
-        context = {
+    context = {
         "subjects_count": Subject.objects.count(),
         "courses_count": Course.objects.filter(
             published=True
@@ -123,6 +142,12 @@ def dashboard(request):
         )[:5],
         "financial_dashboard": False,
     }
+
+    profile = getattr(request.user, "member_profile", None)
+    is_manager = (
+        request.user.is_superuser
+        or (profile and profile.role in ("ADMIN", "TREASURER"))
+    )
 
     profile = getattr(request.user, "member_profile", None)
     is_manager = (
@@ -1631,3 +1656,507 @@ def monthly_finance_pdf(request):
     )
 
     return response
+
+# ============================================================
+# MODULE QUIZ - ESPACE ETUDIANT
+# ============================================================
+
+@login_required
+def quiz_list(request):
+    now = timezone.now()
+
+    quizzes = Quiz.objects.filter(
+        published=True
+    ).select_related("subject")
+
+    for quiz in quizzes:
+        attempts = QuizAttempt.objects.filter(
+            quiz=quiz,
+            student=request.user
+        )
+
+        quiz.attempts_used = attempts.count()
+
+        # Dernière tentative de cet étudiant
+        quiz.latest_attempt = attempts.order_by(
+            "-started_at"
+        ).first()
+
+        quiz.can_start = (
+            (quiz.available_from is None or quiz.available_from <= now)
+            and
+            (quiz.available_until is None or quiz.available_until > now)
+            and
+            (
+                quiz.attempts_limit is None
+                or quiz.attempts_used < quiz.attempts_limit
+            )
+        )
+
+        quiz.has_started = attempts.filter(
+            status=QuizAttempt.STATUS_IN_PROGRESS
+        ).exists()
+
+    return render(
+        request,
+        "core/quiz_list.html",
+        {"quizzes": quizzes}
+    )
+@login_required
+@require_POST
+def quiz_start(request, pk):
+    quiz = get_object_or_404(
+        Quiz,
+        pk=pk,
+        published=True
+    )
+
+    now = timezone.now()
+
+    if quiz.available_from and now < quiz.available_from:
+        messages.error(request, "Ce quiz n'est pas encore disponible.")
+        return redirect("quiz_list")
+
+    if quiz.available_until and now >= quiz.available_until:
+        messages.error(request, "La période de ce quiz est terminée.")
+        return redirect("quiz_list")
+
+    existing = QuizAttempt.objects.filter(
+        quiz=quiz,
+        student=request.user,
+        status=QuizAttempt.STATUS_IN_PROGRESS
+    ).order_by("-started_at").first()
+
+    if existing:
+        deadline = existing.started_at + timedelta(
+            minutes=quiz.duration_minutes
+        )
+
+        if now < deadline:
+            return redirect("quiz_take", pk=existing.pk)
+
+        _finalize_quiz_attempt(existing, None)
+        
+    attempts_used = QuizAttempt.objects.filter(
+        quiz=quiz,
+        student=request.user
+    ).count()
+
+    if (
+        quiz.attempts_limit is not None
+        and attempts_used >= quiz.attempts_limit
+    ):
+        messages.error(request, "Vous avez atteint votre limite de tentatives.")
+        return redirect("quiz_list")
+
+    questions = quiz.questions.all()
+
+    if not questions.exists():
+        messages.error(request, "Ce quiz ne contient aucune question.")
+        return redirect("quiz_list")
+
+    max_score = sum(
+        (question.points for question in questions),
+        Decimal("0.00")
+    )
+
+    attempt = QuizAttempt.objects.create(
+        quiz=quiz,
+        student=request.user,
+        max_score=max_score
+    )
+
+    return redirect("quiz_take", pk=attempt.pk)
+
+
+def _finalize_quiz_attempt(attempt, posted_data):
+    if attempt.status != QuizAttempt.STATUS_IN_PROGRESS:
+        return
+
+    total_score = Decimal("0.00")
+    pending_review = False
+
+    with transaction.atomic():
+        questions = attempt.quiz.questions.prefetch_related(
+            "choices"
+        ).all()
+
+        for question in questions:
+            answer_data = {
+                "selected_choice": None,
+                "boolean_answer": None,
+                "written_answer": "",
+                "awarded_points": Decimal("0.00"),
+            }
+
+            raw_answer = (
+                posted_data.get(f"question_{question.pk}", "")
+                if posted_data is not None
+                else ""
+            )
+
+            if question.question_type == Question.TYPE_MCQ:
+                choice = question.choices.filter(
+                    pk=raw_answer
+                ).first() if raw_answer else None
+
+                if choice:
+                    answer_data["selected_choice"] = choice
+                    if choice.is_correct:
+                        answer_data["awarded_points"] = question.points
+
+            elif question.question_type == Question.TYPE_TRUE_FALSE:
+                if raw_answer == "true":
+                    answer_data["boolean_answer"] = True
+                elif raw_answer == "false":
+                    answer_data["boolean_answer"] = False
+
+                if (
+                    answer_data["boolean_answer"] is not None
+                    and answer_data["boolean_answer"] == question.correct_boolean
+                ):
+                    answer_data["awarded_points"] = question.points
+
+            elif question.question_type == Question.TYPE_WRITTEN:
+                written = str(raw_answer).strip()
+                answer_data["written_answer"] = written
+
+                if written:
+                    answer_data["awarded_points"] = None
+                    pending_review = True
+
+            QuizAnswer.objects.update_or_create(
+                attempt=attempt,
+                question=question,
+                defaults=answer_data
+            )
+
+            if answer_data["awarded_points"] is not None:
+                total_score += answer_data["awarded_points"]
+
+        attempt.score = total_score
+        attempt.max_score = sum(
+            (q.points for q in questions),
+            Decimal("0.00")
+        )
+        attempt.submitted_at = timezone.now()
+
+        if pending_review:
+            attempt.status = QuizAttempt.STATUS_PENDING
+            attempt.graded_at = None
+        else:
+            attempt.status = QuizAttempt.STATUS_GRADED
+            attempt.graded_at = timezone.now()
+
+        attempt.save()
+
+
+@login_required
+def quiz_take(request, pk):
+    attempt = get_object_or_404(
+        QuizAttempt.objects.select_related("quiz"),
+        pk=pk,
+        student=request.user
+    )
+
+    if attempt.status != QuizAttempt.STATUS_IN_PROGRESS:
+        return redirect("quiz_result", pk=attempt.pk)
+
+    now = timezone.now()
+    deadline = attempt.started_at + timedelta(
+        minutes=attempt.quiz.duration_minutes
+    )
+
+    if request.method == "POST":
+        if now >= deadline:
+            _finalize_quiz_attempt(attempt, None)
+            messages.warning(
+                request,
+                "Le temps est écoulé. Votre quiz a été soumis."
+            )
+        else:
+            _finalize_quiz_attempt(attempt, request.POST)
+
+        return redirect("quiz_result", pk=attempt.pk)
+
+    if now >= deadline:
+        _finalize_quiz_attempt(attempt, None)
+        messages.warning(
+            request,
+            "Le temps est écoulé. Votre quiz a été soumis."
+        )
+        return redirect("quiz_result", pk=attempt.pk)
+
+    remaining_seconds = max(
+        0,
+        int((deadline - now).total_seconds())
+    )
+
+    questions = attempt.quiz.questions.prefetch_related(
+        "choices"
+    ).all()
+
+    return render(
+        request,
+        "core/quiz_take.html",
+        {
+            "attempt": attempt,
+            "questions": questions,
+            "remaining_seconds": remaining_seconds,
+        }
+    )
+
+
+@login_required
+def quiz_result(request, pk):
+    attempt = get_object_or_404(
+        QuizAttempt.objects.select_related("quiz"),
+        pk=pk,
+        student=request.user
+    )
+
+    if attempt.status == QuizAttempt.STATUS_IN_PROGRESS:
+        return redirect("quiz_take", pk=attempt.pk)
+
+    answers = attempt.answers.select_related(
+        "question",
+        "selected_choice"
+    ).all()
+
+    return render(
+        request,
+        "core/quiz_result.html",
+        {
+            "attempt": attempt,
+            "answers": answers,
+        }
+    )
+@login_required
+@role_required("ADMIN")
+def quiz_correction_list(request):
+    answers = QuizAnswer.objects.filter(
+        attempt__status=QuizAttempt.STATUS_PENDING,
+        question__question_type=Question.TYPE_WRITTEN,
+        awarded_points__isnull=True,
+    ).select_related(
+        "attempt",
+        "attempt__student",
+        "attempt__quiz",
+        "question",
+    ).order_by("attempt__submitted_at")
+
+    return render(
+        request,
+        "core/quiz_correction_list.html",
+        {"answers": answers},
+    )
+
+
+@login_required
+@role_required("ADMIN")
+def quiz_correct_answer(request, pk):
+    answer = get_object_or_404(
+        QuizAnswer.objects.select_related(
+            "attempt",
+            "attempt__quiz",
+            "attempt__student",
+            "question",
+        ),
+        pk=pk,
+        attempt__status=QuizAttempt.STATUS_PENDING,
+        question__question_type=Question.TYPE_WRITTEN,
+        awarded_points__isnull=True,
+    )
+
+    form = QuizAnswerGradingForm(
+        request.POST or None,
+        instance=answer,
+    )
+
+    if request.method == "POST" and form.is_valid():
+        with transaction.atomic():
+            corrected_answer = form.save(commit=False)
+            corrected_answer.corrected_by = request.user
+            corrected_answer.corrected_at = timezone.now()
+            corrected_answer.save()
+
+            attempt = QuizAttempt.objects.select_for_update().get(
+                pk=answer.attempt_id
+            )
+
+            all_answers = QuizAnswer.objects.filter(attempt=attempt)
+
+            total = sum(
+                (
+                    item.awarded_points
+                    for item in all_answers
+                    if item.awarded_points is not None
+                ),
+                Decimal("0.00"),
+            )
+
+            pending = all_answers.filter(
+                awarded_points__isnull=True
+            ).exists()
+
+            attempt.score = total
+
+            if pending:
+                attempt.status = QuizAttempt.STATUS_PENDING
+                attempt.graded_at = None
+            else:
+                attempt.status = QuizAttempt.STATUS_GRADED
+                attempt.graded_at = timezone.now()
+
+            attempt.save(
+                update_fields=["score", "status", "graded_at"]
+            )
+
+        messages.success(
+            request,
+            "La réponse a été corrigée et la note recalculée.",
+        )
+
+        return redirect("quiz_correction_list")
+
+    return render(
+        request,
+        "core/quiz_correct_answer.html",
+        {"answer": answer, "form": form},
+    )
+@login_required
+@role_required("ADMIN")
+@login_required
+@role_required("ADMIN")
+def quiz_results_dashboard(request):
+    User = get_user_model()
+
+    quizzes = Quiz.objects.select_related(
+        "subject"
+    ).order_by("-created_at")
+
+    quiz_id = request.GET.get("quiz")
+
+    if quiz_id:
+        quiz = get_object_or_404(Quiz, pk=quiz_id)
+    else:
+        quiz = quizzes.first()
+
+    students = User.objects.filter(
+        member_profile__role="STUDENT",
+        is_active=True,
+    ).select_related(
+        "member_profile"
+    ).order_by("last_name", "first_name", "username")
+
+    results = []
+    participant_ids = set()
+    percentages = []
+
+    pending_count = 0
+    in_progress_count = 0
+
+    if quiz:
+        attempts = QuizAttempt.objects.filter(
+            quiz=quiz
+        ).select_related(
+            "student"
+        ).order_by("-started_at", "-pk")
+
+        pending_count = attempts.filter(
+            status=QuizAttempt.STATUS_PENDING
+        ).count()
+
+        in_progress_count = attempts.filter(
+            status=QuizAttempt.STATUS_IN_PROGRESS
+        ).count()
+
+        attempts_by_student = {}
+
+        for attempt in attempts:
+            attempts_by_student.setdefault(
+                attempt.student_id, []
+            ).append(attempt)
+
+        for student in students:
+            student_attempts = attempts_by_student.get(
+                student.pk, []
+            )
+
+            if not student_attempts:
+                results.append({
+                    "student": student,
+                    "latest": None,
+                    "best": None,
+                    "percentage": None,
+                    "best_percentage": None,
+                })
+                continue
+
+            participant_ids.add(student.pk)
+            latest = student_attempts[0]
+
+            graded = [
+                a for a in student_attempts
+                if a.status == QuizAttempt.STATUS_GRADED
+            ]
+
+            def get_percentage(attempt):
+                if attempt.max_score <= 0:
+                    return 0
+                return float(
+                    attempt.score / attempt.max_score * 100
+                )
+
+            best = max(
+                graded,
+                key=get_percentage,
+                default=None,
+            )
+
+            percentage = None
+
+            if latest.status == QuizAttempt.STATUS_GRADED:
+                percentage = round(
+                    get_percentage(latest), 2
+                )
+                percentages.append(percentage)
+
+            best_percentage = (
+                round(get_percentage(best), 2)
+                if best else None
+            )
+
+            results.append({
+                "student": student,
+                "latest": latest,
+                "best": best,
+                "percentage": percentage,
+                "best_percentage": best_percentage,
+            })
+
+    total_students = students.count()
+    participants = len(participant_ids)
+
+    average = (
+        round(sum(percentages) / len(percentages), 2)
+        if percentages else None
+    )
+
+    context = {
+        "quizzes": quizzes,
+        "selected_quiz": quiz,
+        "results": results,
+        "total_students": total_students,
+        "participants": participants,
+        "absent_count": total_students - participants,
+        "pending_count": pending_count,
+        "in_progress_count": in_progress_count,
+        "average": average,
+    }
+
+    return render(
+        request,
+        "core/quiz_results_dashboard.html",
+        context,
+    )

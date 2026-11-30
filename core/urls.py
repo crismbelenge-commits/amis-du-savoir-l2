@@ -86,4 +86,44 @@ path(
         views.publication_like,
         name="publication_like",
     ),
+        # =====================================================
+    # MODULE QUIZ - ESPACE ETUDIANT
+    # =====================================================
+
+    path(
+        "quiz/",
+        views.quiz_list,
+        name="quiz_list",
+    ),
+    path(
+        "quiz/<int:pk>/commencer/",
+        views.quiz_start,
+        name="quiz_start",
+    ),
+    path(
+        "quiz/tentative/<int:pk>/",
+        views.quiz_take,
+        name="quiz_take",
+    ),
+    path(
+        "quiz/tentative/<int:pk>/resultat/",
+        views.quiz_result,
+        name="quiz_result",
+    ),
+    path(
+    "quiz/corrections/",
+    views.quiz_correction_list,
+    name="quiz_correction_list",
+),
+path(
+    "quiz/corrections/reponse/<int:pk>/",
+    views.quiz_correct_answer,
+    name="quiz_correct_answer",
+),
+    path(
+        "quiz/resultats/",
+        views.quiz_results_dashboard,
+        name="quiz_results_dashboard",
+    ),
 ]
+

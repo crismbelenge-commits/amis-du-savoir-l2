@@ -1,0 +1,76 @@
+
+{% extends "core/base.html" %}
+
+{% block title %}Corriger une réponse | Amis du Savoir{% endblock %}
+
+{% block content %}
+
+<div class="page-title">
+    <span class="eyebrow">CORRECTION MANUELLE</span>
+    <h1>Corriger une réponse</h1>
+    <p>{{ answer.attempt.quiz.title }}</p>
+</div>
+
+<div class="panel quiz-question">
+
+    <p>
+        <strong>Étudiant :</strong>
+        {{ answer.attempt.student.get_full_name|default:answer.attempt.student.username }}
+    </p>
+
+    <p>
+        <strong>Question :</strong>
+        {{ answer.question.text }}
+    </p>
+
+    <p>
+        <strong>Barème :</strong>
+        {{ answer.question.points }} point(s)
+    </p>
+
+    <hr>
+
+    <h3>Réponse de l'étudiant</h3>
+
+    <div class="written-answer">
+        {{ answer.written_answer|default:"Aucune réponse"|linebreaksbr }}
+    </div>
+
+</div>
+
+<div class="panel">
+
+    <h2>Attribuer une note</h2>
+
+    <form method="post" class="form">
+        {% csrf_token %}
+
+        <div>
+            <label for="{{ form.awarded_points.id_for_label }}">
+                Points attribués
+            </label>
+            {{ form.awarded_points }}
+            {{ form.awarded_points.errors }}
+        </div>
+
+        <div>
+            <label for="{{ form.feedback.id_for_label }}">
+                Observation pour l'étudiant
+            </label>
+            {{ form.feedback }}
+            {{ form.feedback.errors }}
+        </div>
+
+        <button type="submit" class="btn btn-primary full">
+            Enregistrer la correction
+        </button>
+
+        <a href="{% url 'quiz_correction_list' %}" class="btn btn-light full">
+            Retour
+        </a>
+
+    </form>
+
+</div>
+
+{% endblock %}

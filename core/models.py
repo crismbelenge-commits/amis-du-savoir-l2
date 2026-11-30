@@ -287,3 +287,229 @@ class PublicationLike(models.Model):
 
     def __str__(self):
         return f"{self.user.username} aime une publication"
+
+# ============================================================
+# MODULE QUIZ - AMIS DU SAVOIR L2
+# ============================================================
+
+class Quiz(models.Model):
+    subject = models.ForeignKey(
+        Subject,
+        on_delete=models.CASCADE,
+        related_name="quizzes"
+    )
+    title = models.CharField(max_length=180)
+    description = models.TextField(blank=True)
+
+    duration_minutes = models.PositiveSmallIntegerField(
+        default=30,
+        validators=[MinValueValidator(1)]
+    )
+
+    # NULL = tentatives illimitées
+    attempts_limit = models.PositiveSmallIntegerField(
+        blank=True,
+        null=True,
+        validators=[MinValueValidator(1)]
+    )
+
+    published = models.BooleanField(default=False)
+    available_from = models.DateTimeField(blank=True, null=True)
+    available_until = models.DateTimeField(blank=True, null=True)
+
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="created_quizzes"
+    )
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return self.title
+
+
+class Question(models.Model):
+    TYPE_MCQ = "MCQ"
+    TYPE_TRUE_FALSE = "TRUE_FALSE"
+    TYPE_WRITTEN = "WRITTEN"
+
+    TYPE_CHOICES = [
+        (TYPE_MCQ, "QCM"),
+        (TYPE_TRUE_FALSE, "Vrai ou faux"),
+        (TYPE_WRITTEN, "Réponse écrite"),
+    ]
+
+    quiz = models.ForeignKey(
+        Quiz,
+        on_delete=models.CASCADE,
+        related_name="questions"
+    )
+
+    text = models.TextField()
+
+    question_type = models.CharField(
+        max_length=20,
+        choices=TYPE_CHOICES
+    )
+
+    points = models.DecimalField(
+        max_digits=7,
+        decimal_places=2,
+        default=Decimal("1.00"),
+        validators=[MinValueValidator(Decimal("0.01"))]
+    )
+
+    order = models.PositiveIntegerField(default=0)
+
+    # Utilisé uniquement pour les questions vrai/faux
+    correct_boolean = models.BooleanField(
+        null=True,
+        blank=True
+    )
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["order", "id"]
+
+    def __str__(self):
+        return f"{self.quiz.title} - Question {self.order}"
+
+
+class Choice(models.Model):
+    question = models.ForeignKey(
+        Question,
+        on_delete=models.CASCADE,
+        related_name="choices"
+    )
+
+    text = models.CharField(max_length=500)
+    is_correct = models.BooleanField(default=False)
+    order = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ["order", "id"]
+
+    def __str__(self):
+        return self.text
+
+
+class QuizAttempt(models.Model):
+    STATUS_IN_PROGRESS = "IN_PROGRESS"
+    STATUS_PENDING = "PENDING_REVIEW"
+    STATUS_GRADED = "GRADED"
+
+    STATUS_CHOICES = [
+        (STATUS_IN_PROGRESS, "En cours"),
+        (STATUS_PENDING, "En attente de correction"),
+        (STATUS_GRADED, "Corrigé"),
+    ]
+
+    quiz = models.ForeignKey(
+        Quiz,
+        on_delete=models.PROTECT,
+        related_name="attempts"
+    )
+
+    student = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="quiz_attempts"
+    )
+
+    started_at = models.DateTimeField(auto_now_add=True)
+    submitted_at = models.DateTimeField(blank=True, null=True)
+    graded_at = models.DateTimeField(blank=True, null=True)
+
+    status = models.CharField(
+        max_length=20,
+        choices=STATUS_CHOICES,
+        default=STATUS_IN_PROGRESS
+    )
+
+    score = models.DecimalField(
+        max_digits=8,
+        decimal_places=2,
+        default=Decimal("0.00")
+    )
+
+    max_score = models.DecimalField(
+        max_digits=8,
+        decimal_places=2,
+        default=Decimal("0.00")
+    )
+
+    class Meta:
+        ordering = ["-started_at"]
+        indexes = [
+            models.Index(fields=["quiz", "student"]),
+            models.Index(fields=["status"]),
+        ]
+
+    def __str__(self):
+        return f"{self.student.username} - {self.quiz.title}"
+
+
+class QuizAnswer(models.Model):
+    attempt = models.ForeignKey(
+        QuizAttempt,
+        on_delete=models.CASCADE,
+        related_name="answers"
+    )
+
+    question = models.ForeignKey(
+        Question,
+        on_delete=models.PROTECT,
+        related_name="student_answers"
+    )
+
+    selected_choice = models.ForeignKey(
+        Choice,
+        on_delete=models.SET_NULL,
+        blank=True,
+        null=True,
+        related_name="selected_answers"
+    )
+
+    boolean_answer = models.BooleanField(
+        blank=True,
+        null=True
+    )
+
+    written_answer = models.TextField(blank=True)
+
+    awarded_points = models.DecimalField(
+        max_digits=8,
+        decimal_places=2,
+        blank=True,
+        null=True
+    )
+
+    feedback = models.TextField(blank=True)
+
+    corrected_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        blank=True,
+        null=True,
+        related_name="corrected_quiz_answers"
+    )
+
+    corrected_at = models.DateTimeField(blank=True, null=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["attempt", "question"],
+                name="unique_quiz_answer_per_question"
+            )
+        ]
+
+    def __str__(self):
+        return f"Réponse de {self.attempt.student.username}"
+

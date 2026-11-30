@@ -1,0 +1,121 @@
+
+{% extends "core/base.html" %}
+
+{% block title %}Résultat de l'évaluation | Amis du Savoir{% endblock %}
+
+{% block content %}
+
+<div class="page-title">
+    <span class="eyebrow">MES RÉSULTATS</span>
+    <h1>{{ attempt.quiz.title }}</h1>
+    <p>{{ attempt.quiz.subject.name }}</p>
+</div>
+
+<div class="panel quiz-result-summary">
+
+    {% if attempt.status == "PENDING_REVIEW" %}
+
+        <span class="pill important">Correction en attente</span>
+        <h2>Votre évaluation a été soumise</h2>
+        <p>Votre résultat définitif sera disponible après la correction des réponses rédactionnelles.</p>
+
+    {% else %}
+
+        <span class="pill">Évaluation corrigée</span>
+        <h2>Votre résultat final</h2>
+
+        <div class="quiz-score">
+            {{ attempt.score|default:"0" }}
+            <span>/ {{ attempt.max_score|default:"0" }}</span>
+        </div>
+
+        {% if attempt.max_score %}
+            <p>
+                Pourcentage :
+                {% widthratio attempt.score attempt.max_score 100 %} %
+            </p>
+        {% endif %}
+
+    {% endif %}
+
+</div>
+
+<h2 class="section-title">Détail des réponses</h2>
+
+<div class="quiz-result-answers">
+
+    {% for answer in answers %}
+
+    <article class="panel quiz-question">
+
+        <h3>{{ forloop.counter }}. {{ answer.question.text }}</h3>
+
+        {% if answer.question.question_type == "MCQ" %}
+
+            <p><strong>Votre réponse :</strong>
+                {% if answer.selected_choice %}
+                    {{ answer.selected_choice.text }}
+                {% else %}
+                    Aucune réponse
+                {% endif %}
+            </p>
+
+        {% elif answer.question.question_type == "TRUE_FALSE" %}
+
+            <p><strong>Votre réponse :</strong>
+                {% if answer.boolean_answer == True %}
+                    Vrai
+                {% elif answer.boolean_answer == False %}
+                    Faux
+                {% else %}
+                    Aucune réponse
+                {% endif %}
+            </p>
+
+        {% elif answer.question.question_type == "WRITTEN" %}
+
+            <p><strong>Votre réponse :</strong></p>
+
+            <div class="written-answer">
+                {{ answer.written_answer|default:"Aucune réponse"|linebreaksbr }}
+            </div>
+
+        {% endif %}
+
+        {% if answer.awarded_points != None %}
+
+            <p class="quiz-points">
+                <strong>Points obtenus :</strong>
+                {{ answer.awarded_points }} / {{ answer.question.points }}
+            </p>
+
+        {% else %}
+
+            <span class="pill important">En attente de correction</span>
+
+        {% endif %}
+
+        {% if answer.feedback %}
+            <div class="quiz-feedback">
+                <strong>Appréciation de l'enseignant</strong>
+                <p>{{ answer.feedback }}</p>
+            </div>
+        {% endif %}
+
+    </article>
+
+    {% empty %}
+
+        <div class="panel">
+            Aucune réponse enregistrée.
+        </div>
+
+    {% endfor %}
+
+</div>
+
+<a href="{% url 'quiz_list' %}" class="btn btn-primary">
+    Retour aux évaluations
+</a>
+
+{% endblock %}

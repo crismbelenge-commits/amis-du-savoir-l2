@@ -1,0 +1,178 @@
+
+{% extends "core/base.html" %}
+
+{% block title %}Résultats des évaluations | Amis du Savoir{% endblock %}
+
+{% block content %}
+<section class="page-title">
+    <span class="eyebrow">ADMINISTRATION</span>
+    <h1>Tableau de bord des évaluations</h1>
+    <p>Suivi des participations, des notes et des corrections.</p>
+</section>
+
+{% if quizzes %}
+<section class="panel" style="margin-bottom:24px;">
+    <form method="get">
+
+        <label for="quiz"
+               style="display:block; font-size:17px; font-weight:700; margin-bottom:12px;">
+            Sélectionner une évaluation
+        </label>
+
+        <select name="quiz" id="quiz"
+                style="display:block; width:100%; min-height:56px;
+                       padding:14px 18px; font-size:18px;
+                       border:1px solid #cbd5e1; border-radius:10px;
+                       background:#fff; color:#10243e;">
+            {% for item in quizzes %}
+                <option value="{{ item.pk }}"
+                    {% if selected_quiz.pk == item.pk %}selected{% endif %}>
+                    {{ item.title }} — {{ item.subject.name }}
+                </option>
+            {% endfor %}
+        </select>
+
+        <button type="submit" class="btn btn-primary"
+                style="margin-top:16px; padding:14px 28px;
+                       min-height:50px; font-size:16px;
+                       font-weight:700; border-radius:10px;">
+            Afficher les résultats
+        </button>
+    </form>
+</section>
+
+{% if selected_quiz %}
+<section class="panel" style="margin-bottom:24px;">
+    <h2>{{ selected_quiz.title }}</h2>
+    <p>{{ selected_quiz.subject.name }}</p>
+</section>
+
+<div class="card-grid" style="margin-bottom:28px;">
+    <article class="content-card">
+        <span class="eyebrow">ÉTUDIANTS INSCRITS</span>
+        <h2>{{ total_students }}</h2>
+    </article>
+
+    <article class="content-card">
+        <span class="eyebrow">PARTICIPANTS</span>
+        <h2>{{ participants }}</h2>
+    </article>
+
+    <article class="content-card">
+        <span class="eyebrow">ABSENTS</span>
+        <h2>{{ absent_count }}</h2>
+    </article>
+
+    <article class="content-card">
+        <span class="eyebrow">MOYENNE</span>
+        <h2>
+            {% if average != None %}
+                {{ average|floatformat:2 }} %
+            {% else %}
+                —
+            {% endif %}
+        </h2>
+    </article>
+
+    <article class="content-card">
+        <span class="eyebrow">CORRECTIONS EN ATTENTE</span>
+        <h2>{{ pending_count }}</h2>
+    </article>
+
+    <article class="content-card">
+        <span class="eyebrow">TENTATIVES EN COURS</span>
+        <h2>{{ in_progress_count }}</h2>
+    </article>
+</div>
+
+<section class="panel" style="margin-bottom:28px;">
+    <h2>Résultats des étudiants</h2>
+    <p>La dernière tentative est affichée en priorité.</p>
+
+    <div style="overflow-x:auto;">
+        <table style="width:100%;border-collapse:collapse;">
+            <thead>
+                <tr>
+                    <th style="padding:12px;text-align:left;">Étudiant</th>
+                    <th style="padding:12px;text-align:left;">Dernière note</th>
+                    <th style="padding:12px;text-align:left;">Pourcentage</th>
+                    <th style="padding:12px;text-align:left;">Meilleure note</th>
+                    <th style="padding:12px;text-align:left;">Statut</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for result in results %}
+                <tr>
+                    <td style="padding:12px;border-top:1px solid #e5eaf0;">
+                        <strong>
+                            {{ result.student.get_full_name|default:result.student.username }}
+                        </strong>
+                    </td>
+
+                    <td style="padding:12px;border-top:1px solid #e5eaf0;">
+                        {% if result.latest %}
+                            {{ result.latest.score|floatformat:2 }}
+                            / {{ result.latest.max_score|floatformat:2 }}
+                        {% else %}
+                            —
+                        {% endif %}
+                    </td>
+
+                    <td style="padding:12px;border-top:1px solid #e5eaf0;">
+                        {% if result.percentage != None %}
+                            {{ result.percentage|floatformat:2 }} %
+                        {% else %}
+                            —
+                        {% endif %}
+                    </td>
+
+                    <td style="padding:12px;border-top:1px solid #e5eaf0;">
+                        {% if result.best %}
+                            {{ result.best.score|floatformat:2 }}
+                            / {{ result.best.max_score|floatformat:2 }}
+                            <small>
+                                ({{ result.best_percentage|floatformat:2 }} %)
+                            </small>
+                        {% else %}
+                            —
+                        {% endif %}
+                    </td>
+
+                    <td style="padding:12px;border-top:1px solid #e5eaf0;">
+                        {% if not result.latest %}
+                            <span class="pill">Absent</span>
+                        {% elif result.latest.status == "GRADED" %}
+                            <span class="pill">Corrigé</span>
+                        {% elif result.latest.status == "PENDING_REVIEW" %}
+                            <span class="pill important">En attente</span>
+                        {% else %}
+                            <span class="pill">En cours</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="5" style="padding:20px;text-align:center;">
+                        Aucun étudiant inscrit.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+{% else %}
+<div class="panel">
+    <h3>Aucune évaluation sélectionnée</h3>
+</div>
+{% endif %}
+
+{% else %}
+<div class="panel">
+    <h3>Aucune évaluation disponible</h3>
+    <p>Crée une évaluation avant de consulter les résultats.</p>
+</div>
+{% endif %}
+
+{% endblock %}
