@@ -42,3 +42,6 @@ activer_https.py
 verifier_env_exemple.py
 
 audit_env_exemple.py
+
+.venv_ancien/
+.env
