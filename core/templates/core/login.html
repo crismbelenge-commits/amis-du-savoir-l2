@@ -1,3 +1,406 @@
-{% extends "core/base.html" %}{% block title %}Connexion{% endblock %}
-{% block content %}<section class="auth-wrap"><div class="auth-card"><span class="eyebrow">ESPACE MEMBRE</span><h1>Heureux de vous revoir.</h1><p>Connectez-vous pour retrouver votre communauté.</p>
-<form method="post" class="form">{% csrf_token %}{{ form.as_p }}<button class="btn btn-primary full">Se connecter</button></form><p class="auth-bottom">Pas encore membre ? <a href="{% url 'register' %}">Créer un compte</a></p></div></section>{% endblock %}
+﻿$path = "core\templates\core\login.html"
+$backup = "$path.bak_$(Get-Date -Format 'yyyyMMdd_HHmmss')"
+Copy-Item $path $backup
+
+@'
+{% extends "core/base.html" %}
+{% load static %}
+{% block title %}Connexion{% endblock %}
+
+{% block content %}
+<style>
+.login-page {
+    min-height: 0;
+    display: grid;
+    place-items: center;
+    padding: 12px 16px;
+}
+.login-panel {
+    width: min(100%, 850px);
+    min-height: 0;
+    display: grid;
+    grid-template-columns: 38% 62%;
+    align-items: center;
+    gap: 12px;
+    padding: 22px;
+    overflow: hidden;
+    border-radius: 22px;
+    color: white;
+    background: linear-gradient(125deg, #1768f5 0%, #3038ed 55%, #6751f4 100%);
+    box-shadow: 0 22px 55px rgba(35, 56, 190, .25);
+}
+.login-avatar-area {
+    min-width: 0;
+    height: 100%;
+    min-height: 300px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+}
+.login-avatar {
+    display: block;
+    width: 100%;
+    max-width: 290px;
+    max-height: 340px;
+    object-fit: contain;
+    animation: avatar-walk 3.2s ease-in-out infinite;
+    filter: drop-shadow(0 18px 15px rgba(0,0,0,.18));
+}
+.login-content {
+    width: 100%;
+    max-width: 430px;
+    margin: auto;
+}
+.login-brand {
+    text-align: center;
+    margin-bottom: 12px;
+}
+.login-brand h2 {
+    margin: 0;
+    color: white;
+    font-size: clamp(25px, 3vw, 38px);
+    font-weight: 800;
+}
+.login-brand h2 span {
+    color: #ffd43b;
+}
+.login-brand small {
+    display: block;
+    margin-top: 7px;
+    color: #e8edff;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 3px;
+}
+.login-content h1 {
+    margin: 0 0 8px;
+    text-align: center;
+    color: white;
+    font-size: clamp(25px, 3vw, 36px);
+}
+.login-intro {
+    margin: 0 0 12px;
+    text-align: center;
+    color: #e8edff;
+    line-height: 1.6;
+}
+.login-card {
+    padding: 18px;
+    border-radius: 18px;
+    background: #fff;
+    color: #17264a;
+    box-shadow: 0 12px 28px rgba(0,0,0,.16);
+}
+.login-form p {
+    margin: 0 0 10px;
+}
+.login-form label {
+    display: block;
+    margin-bottom: 7px;
+    color: #263858;
+    font-size: 14px;
+    font-weight: 700;
+}
+.login-form input {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 40px;
+    padding: 9px 12px;
+    border: 1px solid #d5dced;
+    border-radius: 9px;
+    background: #fff;
+    color: #17264a;
+    outline: none;
+}
+.login-form input:focus {
+    border-color: #315cf5;
+    box-shadow: 0 0 0 3px rgba(49,92,245,.13);
+}
+.password-box {
+    position: relative;
+}
+.password-box input {
+    padding-right: 90px;
+}
+.password-toggle {
+    position: absolute;
+    top: 50%;
+    right: 8px;
+    transform: translateY(-50%);
+    padding: 7px 9px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: #315cf5;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+}
+.login-button {
+    width: 100%;
+    min-height: 43px;
+    margin-top: 5px;
+    border: 0;
+    border-radius: 9px;
+    background: #16c878;
+    color: white;
+    font-size: 16px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: transform .2s, filter .2s;
+}
+.login-button:hover {
+    filter: brightness(1.05);
+    transform: translateY(-1px);
+}
+.login-button.loading {
+    opacity: .7;
+    pointer-events: none;
+}
+.login-error {
+    margin-bottom: 16px;
+    padding: 11px 13px;
+    border-radius: 8px;
+    background: #fff0f0;
+    color: #a52323;
+}
+.login-bottom {
+    margin-top: 12px;
+    text-align: center;
+    color: #eef0ff;
+}
+.login-bottom a {
+    color: white;
+    font-weight: 800;
+}
+@keyframes avatar-arrive {
+    from { opacity: 0; transform: translateX(-55px); }
+    to { opacity: 1; transform: translateX(0); }
+}
+@keyframes avatar-walk {
+    0%, 100% { translate: 0 0; }
+    50% { translate: 0 -7px; }
+}
+@media (max-width: 760px) {
+    .login-page {
+        min-height: 0;
+        padding: 10px 12px;
+    }
+
+    .login-panel {
+        width: 100%;
+        min-height: 0;
+        grid-template-columns: 1fr;
+        gap: 4px;
+        padding: 14px 12px;
+        border-radius: 16px;
+    }
+
+    .login-avatar-area {
+        min-height: 110px;
+        height: 110px;
+        margin-bottom: 4px;
+    }
+
+    .login-avatar {
+        width: auto;
+        max-width: 125px;
+        max-height: 115px;
+    }
+
+    .login-content {
+        width: 100%;
+        max-width: 430px;
+    }
+
+    .login-brand {
+        margin-bottom: 8px;
+    }
+
+    .login-brand h2 {
+        font-size: 25px;
+    }
+
+    .login-brand small {
+        margin-top: 3px;
+        font-size: 10px;
+        letter-spacing: 2px;
+    }
+
+    .login-content h1 {
+        font-size: 23px;
+        margin-bottom: 5px;
+    }
+
+    .login-intro {
+        font-size: 13px;
+        margin-bottom: 12px;
+    }
+
+    .login-card {
+        padding: 16px 13px;
+        border-radius: 13px;
+    }
+
+    .login-form p {
+        margin-bottom: 10px;
+    }
+
+    .login-form label {
+        font-size: 13px;
+        margin-bottom: 5px;
+    }
+
+    .login-form input {
+        min-height: 42px;
+        padding: 9px 11px;
+        font-size: 14px;
+    }
+
+    .login-button {
+        min-height: 44px;
+        font-size: 15px;
+    }
+
+    .login-bottom {
+        margin-top: 12px;
+        font-size: 13px;
+    }
+}
+
+@media (max-width: 380px) {
+    .login-page {
+        padding: 6px;
+    }
+
+    .login-panel {
+        padding: 10px 8px;
+    }
+
+    .login-avatar-area {
+        height: 90px;
+        min-height: 90px;
+    }
+
+    .login-avatar {
+        max-height: 95px;
+    }
+
+    .login-card {
+        padding: 13px 10px;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .login-avatar {
+        animation: none;
+    }
+}
+</style>
+
+<section class="login-page">
+    <div class="login-panel">
+        <div class="login-avatar-area">
+            <img
+                class="login-avatar"
+                src="{% static 'core/images/avatar-amis-savoir.png' %}"
+                alt="Avatar étudiant Amis du Savoir"
+            >
+        </div>
+
+        <div class="login-content">
+            <div class="login-brand">
+                <h2>Amis du <span>Savoir</span></h2>
+                <small>COMMUNAUTÉ L2</small>
+            </div>
+
+            <h1>Heureux de vous revoir !</h1>
+            <p class="login-intro">
+                Connectez-vous pour retrouver votre communauté.
+            </p>
+
+            <div class="login-card">
+                {% if form.errors %}
+                    <div class="login-error" role="alert">
+                        Identifiant ou mot de passe incorrect. Vérifiez vos informations et réessayez.
+                    </div>
+                {% endif %}
+
+                <form method="post" class="login-form" id="loginForm">
+                    {% csrf_token %}
+                    {{ form.as_p }}
+
+                    <button type="submit" class="login-button" id="loginButton">
+                        Se connecter
+                    </button>
+                </form>
+            </div>
+
+            <p class="login-bottom">
+                Pas encore membre ?
+                <a href="{% url 'register' %}">Créer un compte</a>
+            </p>
+        </div>
+    </div>
+</section>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const password = document.querySelector(
+        '.login-form input[type="password"]'
+    );
+
+    if (password) {
+        const wrapper = document.createElement("div");
+        wrapper.className = "password-box";
+        password.parentNode.insertBefore(wrapper, password);
+        wrapper.appendChild(password);
+
+        const toggle = document.createElement("button");
+        toggle.type = "button";
+        toggle.className = "password-toggle";
+        toggle.textContent = "Afficher";
+        toggle.setAttribute("aria-label", "Afficher le mot de passe");
+        wrapper.appendChild(toggle);
+
+        toggle.addEventListener("click", function () {
+            const show = password.type === "password";
+            password.type = show ? "text" : "password";
+            toggle.textContent = show ? "Masquer" : "Afficher";
+            toggle.setAttribute(
+                "aria-label",
+                show ? "Masquer le mot de passe" : "Afficher le mot de passe"
+            );
+        });
+    }
+
+    const form = document.getElementById("loginForm");
+    const button = document.getElementById("loginButton");
+
+    if (form && button) {
+        form.addEventListener("submit", function () {
+            button.textContent = "Connexion en cours...";
+            button.classList.add("loading");
+        });
+    }
+});
+</script>
+{% endblock %}
+'@ | Set-Content -Path $path -Encoding UTF8
+
+Write-Host "Ancienne version sauvegardée : $backup"
+python manage.py check
+
+<style>
+.login-avatar {
+    animation: avatar-arrive 3s ease-in-out forwards;
+}
+
+@keyframes avatar-arrive {
+    0%   { transform: translateX(-120px) translateY(0); }
+    50%  { transform: translateX(-50px) translateY(-5px); }
+    100% { transform: translateX(0) translateY(0); }
+}
+</style>
+
+
