@@ -1,9 +1,4 @@
-﻿$path = "core\templates\core\login.html"
-$backup = "$path.bak_$(Get-Date -Format 'yyyyMMdd_HHmmss')"
-Copy-Item $path $backup
-
-@'
-{% extends "core/base.html" %}
+﻿{% extends "core/base.html" %}
 {% load static %}
 {% block title %}Connexion{% endblock %}
 
@@ -386,21 +381,3 @@ document.addEventListener("DOMContentLoaded", function () {
 });
 </script>
 {% endblock %}
-'@ | Set-Content -Path $path -Encoding UTF8
-
-Write-Host "Ancienne version sauvegardée : $backup"
-python manage.py check
-
-<style>
-.login-avatar {
-    animation: avatar-arrive 3s ease-in-out forwards;
-}
-
-@keyframes avatar-arrive {
-    0%   { transform: translateX(-120px) translateY(0); }
-    50%  { transform: translateX(-50px) translateY(-5px); }
-    100% { transform: translateX(0) translateY(0); }
-}
-</style>
-
-
