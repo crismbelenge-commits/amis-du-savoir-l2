@@ -4512,3 +4512,44 @@ body.nav-open .topbar #primary-nav.nav .logout-form button {
     padding-bottom: 92px;
   }
 }
+
+/* =====================================================================
+   FIX MENU MOBILE OUVERT (<= 650px) : ÉVITE DE RESTER COINCÉ OU COUPÉ
+   ===================================================================== */
+
+@media (max-width: 650px) {
+  .topbar {
+    z-index: 200 !important;
+  }
+
+  body.nav-open .topbar #primary-nav,
+  body.nav-open .topbar #primary-nav.nav,
+  body.nav-open #primary-nav {
+    display: flex !important;
+    position: fixed !important;
+    top: 68px !important;
+    left: 10px !important;
+    right: 10px !important;
+    bottom: 74px !important;
+    width: auto !important;
+    max-width: none !important;
+    height: auto !important;
+    max-height: none !important;
+    padding: 16px 14px 24px !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    justify-content: flex-start !important;
+    gap: 8px !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch;
+    background: linear-gradient(180deg, #081e42 0%, #0d2b5c 100%) !important;
+    color: #ffffff !important;
+    border-radius: 14px !important;
+    box-shadow: 0 20px 45px rgba(0, 0, 0, 0.45) !important;
+    z-index: 9999 !important;
+  }
+
+  .quickbar {
+    z-index: 150 !important;
+  }
+}
