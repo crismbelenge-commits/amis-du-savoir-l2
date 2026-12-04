@@ -1823,3 +1823,16 @@
     padding: 8px !important;
   }
 }
+
+/* PHOTO DE PROFIL - ADAPTATION MOBILE */
+@media (max-width: 650px) {
+  body.nav-open .nav-avatar {
+    width: 40px !important;
+    height: 40px !important;
+    min-width: 40px !important;
+    max-width: 40px !important;
+    flex: 0 0 40px !important;
+    object-fit: cover !important;
+    border-radius: 50% !important;
+  }
+}
