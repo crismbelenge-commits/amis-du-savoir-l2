@@ -4658,3 +4658,60 @@ body.nav-open .topbar #primary-nav.nav .logout-form button {
     z-index: 150 !important;
   }
 }
+
+/* =====================================================================
+   AFFICHAGE COMPLET DES LIENS DU MENU SUR TÉLÉPHONE (<= 650px)
+   ===================================================================== */
+
+@media (max-width: 650px) {
+  body.nav-open .topbar #primary-nav,
+  body.nav-open .topbar #primary-nav.nav,
+  body.nav-open #primary-nav {
+    display: flex !important;
+    position: fixed !important;
+    top: 68px !important;
+    left: 8px !important;
+    right: 8px !important;
+    bottom: 68px !important;
+    width: auto !important;
+    max-width: none !important;
+    height: auto !important;
+    max-height: none !important;
+    padding: 12px !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    justify-content: flex-start !important;
+    gap: 4px !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch;
+    background: linear-gradient(180deg, #081e42 0%, #0d2b5c 100%) !important;
+    color: #ffffff !important;
+    border-radius: 14px !important;
+    box-shadow: 0 20px 45px rgba(0, 0, 0, 0.45) !important;
+    z-index: 9999 !important;
+  }
+
+  body.nav-open .topbar #primary-nav > a,
+  body.nav-open #primary-nav > a {
+    display: flex !important;
+    align-items: center;
+    padding: 9px 12px !important;
+    border-radius: 8px;
+    color: #ffffff !important;
+    font-size: 13.5px;
+    line-height: 1.25;
+    flex-shrink: 0;
+  }
+
+  body.nav-open .topbar #primary-nav .nav-profile {
+    padding: 8px 10px !important;
+    margin-bottom: 4px !important;
+    flex-shrink: 0;
+  }
+
+  body.nav-open .topbar #primary-nav .logout-form {
+    margin-top: 6px !important;
+    padding-top: 8px !important;
+    flex-shrink: 0;
+  }
+}
