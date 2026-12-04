@@ -4604,3 +4604,57 @@ body.nav-open .topbar #primary-nav.nav .logout-form button {
     z-index: 150 !important;
   }
 }
+
+/* =====================================================================
+   CORRECTION HAUTEUR ET AFFICHAGE MENU MOBILE OUVERT (<= 650px)
+   ===================================================================== */
+
+@media (max-width: 650px) {
+  .topbar {
+    z-index: 200 !important;
+  }
+
+  body.nav-open .topbar #primary-nav,
+  body.nav-open .topbar #primary-nav.nav,
+  body.nav-open #primary-nav {
+    display: flex !important;
+    position: fixed !important;
+    top: 68px !important;
+    left: 10px !important;
+    right: 10px !important;
+    bottom: 76px !important;
+    width: auto !important;
+    max-width: none !important;
+    height: auto !important;
+    min-height: 180px !important;
+    max-height: calc(100dvh - 144px) !important;
+    padding: 16px 14px 24px !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    justify-content: flex-start !important;
+    gap: 8px !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    -webkit-overflow-scrolling: touch;
+    background: linear-gradient(180deg, #081e42 0%, #0d2b5c 100%) !important;
+    color: #ffffff !important;
+    border-radius: 14px !important;
+    box-shadow: 0 20px 45px rgba(0, 0, 0, 0.45) !important;
+    z-index: 9999 !important;
+  }
+
+  body.nav-open .topbar #primary-nav > a,
+  body.nav-open #primary-nav > a {
+    display: flex !important;
+    align-items: center;
+    padding: 11px 14px !important;
+    border-radius: 10px;
+    color: #ffffff !important;
+    font-size: 14px;
+    flex-shrink: 0;
+  }
+
+  .quickbar {
+    z-index: 150 !important;
+  }
+}
