@@ -1824,15 +1824,27 @@
   }
 }
 
-/* PHOTO DE PROFIL - ADAPTATION MOBILE */
+
+/* PHOTO DE PROFIL - MENU MOBILE */
 @media (max-width: 650px) {
-  body.nav-open .nav-avatar {
-    width: 40px !important;
-    height: 40px !important;
-    min-width: 40px !important;
-    max-width: 40px !important;
-    flex: 0 0 40px !important;
-    object-fit: cover !important;
-    border-radius: 50% !important;
-  }
+    #primary-nav .nav-profile .nav-avatar {
+        width: 42px !important;
+        height: 42px !important;
+        min-width: 42px !important;
+        max-width: 42px !important;
+        min-height: 42px !important;
+        max-height: 42px !important;
+        flex: 0 0 42px !important;
+        overflow: hidden !important;
+        box-sizing: border-box !important;
+        border-radius: 50% !important;
+    }
+
+    #primary-nav .nav-profile .nav-avatar img {
+        display: block !important;
+        width: 100% !important;
+        height: 100% !important;
+        object-fit: cover !important;
+        border-radius: 50% !important;
+    }
 }
