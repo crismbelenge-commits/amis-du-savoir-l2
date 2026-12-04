@@ -2200,7 +2200,7 @@ def _finalize_quiz_attempt(attempt, posted_data):
             Notification.objects.create(
                 recipient=attempt.student,
                 actor=None,
-                message=f"Votre ?valuation ? {attempt.quiz.title} ? est corrig?e. Votre r?sultat est disponible.",
+                message=f"Votre évaluation « {attempt.quiz.title} » est corrigée. Votre résultat est disponible.",
                 target_url=f"/quiz/tentative/{attempt.pk}/resultat/",
             )
 
@@ -2370,7 +2370,7 @@ def quiz_correct_answer(request, pk):
                 Notification.objects.create(
                     recipient=attempt.student,
                     actor=request.user,
-                    message=f"La correction de votre ?valuation ? {attempt.quiz.title} ? est termin?e. Votre r?sultat est disponible.",
+                    message=f"La correction de votre évaluation « {attempt.quiz.title} » est terminée. Votre résultat est disponible.",
                     target_url=f"/quiz/tentative/{attempt.pk}/resultat/",
                 )
 

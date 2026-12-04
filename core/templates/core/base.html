@@ -18,6 +18,30 @@
   <button class="menu-toggle" type="button" aria-label="Ouvrir le menu" aria-expanded="false" aria-controls="primary-nav">☰</button>
 
   <nav class="nav" id="primary-nav" aria-label="Navigation principale">
+    {% if user.is_authenticated %}
+    <div class="nav-profile">
+      <a href="{% url 'profile' %}" class="nav-profile-link">
+        <span class="nav-avatar">
+          {% if user.member_profile.avatar %}
+            <img src="{{ user.member_profile.avatar.url }}" alt="Photo de profil">
+          {% else %}
+            <span class="nav-avatar-fallback">??</span>
+          {% endif %}
+        </span>
+        <span class="nav-profile-info">
+          <strong>{{ user.get_full_name|default:user.username }}</strong>
+          <small>
+            {% if user.member_profile %}
+              {{ user.member_profile.get_role_display }}
+            {% else %}
+              Membre
+            {% endif %}
+          </small>
+        </span>
+      </a>
+    </div>
+    {% endif %}
+
     <a href="{% url 'home' %}">Accueil</a>
 
     {% if user.is_authenticated %}
@@ -36,8 +60,6 @@
         <a href="{% url 'quiz_correction_list' %}">Corrections des quiz</a>
         <a href="{% url 'quiz_manage' %}">Gestion des quiz</a>
       {% endif %}
-
-      <a class="nav-user" href="{% url 'profile' %}">{{ user.first_name|default:user.username }}</a>
 
       <form method="post" action="{% url 'logout' %}" class="logout-form">
         {% csrf_token %}
