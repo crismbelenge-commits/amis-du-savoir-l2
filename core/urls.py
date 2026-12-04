@@ -90,6 +90,20 @@ path(
     # MODULE QUIZ - ESPACE ETUDIANT
     # =====================================================
 
+    path("quiz/gestion/", views.quiz_manage, name="quiz_manage"),
+    path("quiz/gestion/<int:pk>/", views.quiz_detail, name="quiz_detail"),
+    path("quiz/gestion/<int:pk>/apercu/", views.quiz_preview, name="quiz_preview"),
+    path("quiz/gestion/<int:quiz_pk>/questions/creer/", views.question_create, name="question_create"),
+    path("quiz/gestion/<int:quiz_pk>/questions/<int:pk>/modifier/", views.question_edit, name="question_edit"),
+    path("quiz/gestion/<int:quiz_pk>/questions/<int:pk>/supprimer/", views.question_delete, name="question_delete"),
+    path("quiz/gestion/<int:quiz_pk>/questions/<int:question_pk>/choix/creer/", views.choice_create, name="choice_create"),
+    path("quiz/gestion/<int:quiz_pk>/questions/<int:question_pk>/choix/<int:pk>/modifier/", views.choice_edit, name="choice_edit"),
+    path("quiz/gestion/<int:quiz_pk>/questions/<int:question_pk>/choix/<int:pk>/supprimer/", views.choice_delete, name="choice_delete"),
+
+    path("quiz/gestion/creer/", views.quiz_create, name="quiz_create"),
+    path("quiz/gestion/<int:pk>/modifier/", views.quiz_edit, name="quiz_edit"),
+    path("quiz/gestion/<int:pk>/supprimer/", views.quiz_delete, name="quiz_delete"),
+
     path(
         "quiz/",
         views.quiz_list,
@@ -125,5 +139,7 @@ path(
         views.quiz_results_dashboard,
         name="quiz_results_dashboard",
     ),
+    path("notifications/", views.notification_list, name="notification_list"),
+    path("notifications/<int:pk>/", views.notification_open, name="notification_open"),
 ]
 

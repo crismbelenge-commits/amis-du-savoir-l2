@@ -29,9 +29,12 @@
       <a href="/quiz/resultats/">Résultats des quiz</a>
       <a href="{% url 'finance' %}">Caisse</a>
       <a href="{% url 'inbox' %}">Messages</a>
+      <a href="{% url 'notification_list' %}">&#128276; Notifications{% if unread_notifications_count %} ({{ unread_notifications_count }}){% endif %}</a>
+
 
       {% if user.is_superuser or user.member_profile.role == "ADMIN" %}
         <a href="{% url 'quiz_correction_list' %}">Corrections des quiz</a>
+        <a href="{% url 'quiz_manage' %}">Gestion des quiz</a>
       {% endif %}
 
       <a class="nav-user" href="{% url 'profile' %}">{{ user.first_name|default:user.username }}</a>

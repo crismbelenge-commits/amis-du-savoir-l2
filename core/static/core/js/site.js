@@ -35,4 +35,31 @@ document.addEventListener("DOMContentLoaded", function () {
   } else {
     document.querySelectorAll(".reveal").forEach(function (item) { item.classList.add("is-visible"); });
   }
+    // Afficher / masquer le mot de passe sur la page de connexion
+  const passwordInput = document.querySelector(
+    '.auth-card input[name="password"]'
+  );
+
+  if (passwordInput) {
+    const toggleButton = document.createElement("button");
+    toggleButton.type = "button";
+    toggleButton.textContent = "Afficher";
+    toggleButton.className = "password-toggle";
+    toggleButton.setAttribute("aria-pressed", "false");
+    toggleButton.setAttribute("aria-label", "Afficher le mot de passe");
+
+    passwordInput.insertAdjacentElement("afterend", toggleButton);
+
+    toggleButton.addEventListener("click", function () {
+      const isHidden = passwordInput.type === "password";
+
+      passwordInput.type = isHidden ? "text" : "password";
+      toggleButton.textContent = isHidden ? "Masquer" : "Afficher";
+      toggleButton.setAttribute("aria-pressed", String(isHidden));
+      toggleButton.setAttribute(
+        "aria-label",
+        isHidden ? "Masquer le mot de passe" : "Afficher le mot de passe"
+      );
+    });
+  }
 });

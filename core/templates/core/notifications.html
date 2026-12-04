@@ -1,0 +1,28 @@
+{% extends "core/base.html" %}
+
+{% block title %}Notifications{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width: 850px; margin: 30px auto; padding: 20px;">
+    <h1>Notifications</h1>
+    <p>Retrouve ici les nouvelles activit?s de la communaut?.</p>
+
+    {% for notification in notifications %}
+        <a href="{% url 'notification_open' notification.pk %}"
+           style="display:block; padding:15px; margin:12px 0;
+                  border-radius:10px; border:1px solid #ddd;
+                  text-decoration:none; color:inherit;
+                  background:{% if notification.read_at %}transparent{% else %}#eef5ff{% endif %};">
+            <div style="font-weight:{% if notification.read_at %}normal{% else %}bold{% endif %};">
+                {{ notification.message }}
+            </div>
+            <small>{{ notification.created_at|date:"d/m/Y ? H:i" }}</small>
+            {% if not notification.read_at %}
+                <span style="margin-left:10px; color:#1769aa;">Non lue</span>
+            {% endif %}
+        </a>
+    {% empty %}
+        <p>Aucune notification pour le moment.</p>
+    {% endfor %}
+</div>
+{% endblock %}

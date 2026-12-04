@@ -1,3 +1,85 @@
-{% extends "core/base.html" %}{% block title %}Inscription{% endblock %}
-{% block content %}<section class="auth-wrap"><div class="auth-card wide"><span class="eyebrow">REJOINDRE LA COMMUNAUTÉ</span><h1>Créer votre compte.</h1><p>Rejoignez Amis du Savoir L2 et participez aux échanges.</p>
-<form method="post" class="form">{% csrf_token %}{{ form.as_p }}<button class="btn btn-primary full">Créer mon compte</button></form><p class="auth-bottom">Déjà membre ? <a href="{% url 'login' %}">Se connecter</a></p></div></section>{% endblock %}
+﻿{% extends "core/base.html" %}
+
+{% block title %}Inscription{% endblock %}
+
+{% block content %}
+<section class="auth-wrap">
+    <div class="auth-card wide">
+        <span class="eyebrow">REJOINDRE LA COMMUNAUT&Eacute;</span>
+
+        <h1>Cr&eacute;er votre compte.</h1>
+
+        <p>Rejoignez Amis du Savoir L2 et participez aux &eacute;changes.</p>
+
+        <form method="post" class="form">
+            {% csrf_token %}
+            {{ form.as_p }}
+
+            <button class="btn btn-primary full" type="submit">
+                Cr&eacute;er mon compte
+            </button>
+        </form>
+
+        <p class="auth-bottom">
+            D&eacute;j&agrave; membre ?
+            <a href="{% url 'login' %}">Se connecter</a>
+        </p>
+    </div>
+</section>
+
+<style>
+.password-field {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+}
+
+.password-field input {
+    flex: 1;
+    min-width: 0;
+    box-sizing: border-box;
+}
+
+.password-toggle {
+    padding: 9px 12px;
+    border: 1px solid #ccc;
+    border-radius: 8px;
+    background: #fff;
+    color: #333;
+    cursor: pointer;
+    white-space: nowrap;
+}
+</style>
+
+<script>
+document.querySelectorAll("#id_password1, #id_password2").forEach(function(input) {
+    const wrapper = document.createElement("div");
+    wrapper.className = "password-field";
+
+    input.parentNode.insertBefore(wrapper, input);
+    wrapper.appendChild(input);
+
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "password-toggle";
+    button.textContent = "Afficher";
+    button.setAttribute("aria-label", "Afficher le mot de passe");
+    button.setAttribute("aria-pressed", "false");
+
+    button.addEventListener("click", function() {
+        const visible = input.type === "password";
+
+        input.type = visible ? "text" : "password";
+        button.textContent = visible ? "Masquer" : "Afficher";
+        button.setAttribute("aria-pressed", String(visible));
+        button.setAttribute(
+            "aria-label",
+            visible ? "Masquer le mot de passe" : "Afficher le mot de passe"
+        );
+    });
+
+    wrapper.appendChild(button);
+});
+</script>
+{% endblock %}

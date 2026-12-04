@@ -1161,3 +1161,141 @@
     border-left: 3px solid var(--blue);
     background: #f2f6ff;
 }
+  // Afficher / masquer le mot de passe sur la page de connexion
+  const passwordInput = document.querySelector(
+    '.auth-card input[name="password"]'
+  );
+
+  if (passwordInput) {
+    const toggleButton = document.createElement("button");
+    toggleButton.type = "button";
+    toggleButton.textContent = "Afficher";
+    toggleButton.className = "password-toggle";
+    toggleButton.setAttribute("aria-pressed", "false");
+    toggleButton.setAttribute("aria-label", "Afficher le mot de passe");
+
+    passwordInput.insertAdjacentElement("afterend", toggleButton);
+
+    toggleButton.addEventListener("click", function () {
+      const isHidden = passwordInput.type === "password";
+
+      passwordInput.type = isHidden ? "text" : "password";
+      toggleButton.textContent = isHidden ? "Masquer" : "Afficher";
+      toggleButton.setAttribute("aria-pressed", String(isHidden));
+      toggleButton.setAttribute(
+        "aria-label",
+        isHidden ? "Masquer le mot de passe" : "Afficher le mot de passe"
+      );
+    });
+  }
+/* ===== GESTION ADMINISTRATEUR DES QUIZ ===== */
+.quiz-admin-question {
+    margin-bottom: 22px;
+}
+
+.quiz-admin-heading,
+.quiz-admin-table-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 18px;
+}
+
+.quiz-admin-heading h3 {
+    color: var(--navy);
+    font-size: 18px;
+    line-height: 1.6;
+}
+
+.quiz-admin-actions,
+.quiz-choice-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 9px;
+}
+
+.quiz-admin-actions form,
+.quiz-choice-actions form {
+    margin: 0;
+}
+
+.quiz-admin-table-heading {
+    align-items: center;
+    margin: 24px 0 13px;
+}
+
+.quiz-admin-table-heading h4 {
+    margin: 0;
+    color: var(--navy);
+}
+
+.quiz-choice-table {
+    border: 1px solid var(--line);
+    border-radius: 12px;
+}
+
+.quiz-choice-table table {
+    min-width: 570px;
+}
+
+.quiz-choice-table th {
+    background: #f4f7fc;
+}
+
+.quiz-choice-table td {
+    vertical-align: middle;
+    white-space: normal;
+}
+
+.quiz-correct {
+    background: #e7f7ee;
+    color: #20784a;
+}
+
+.quiz-incorrect {
+    background: #f0f2f5;
+    color: #687589;
+}
+
+.quiz-delete-link {
+    border: 0;
+    padding: 0;
+    background: transparent;
+    color: #b23c4b;
+    font: 700 12px 'DM Sans';
+    cursor: pointer;
+}
+
+.quiz-table-empty {
+    text-align: center;
+    padding: 22px;
+    color: var(--muted);
+}
+
+.quiz-answer-info {
+    margin-top: 20px;
+    padding: 15px;
+    background: #f6f8fc;
+    border-radius: 10px;
+}
+
+@media(max-width:650px) {
+    .quiz-admin-heading,
+    .quiz-admin-table-heading {
+        flex-direction: column;
+    }
+
+    .quiz-admin-actions {
+        width: 100%;
+    }
+
+    .quiz-admin-actions .btn {
+        font-size: 11px;
+    }
+}
+/* ===== FIN GESTION ADMINISTRATEUR DES QUIZ ===== */
+
+
+/* Formulaire de gestion des quiz */
+.quiz-form-panel { max-width: 680px; margin: 0 auto 20px; padding: 22px; }

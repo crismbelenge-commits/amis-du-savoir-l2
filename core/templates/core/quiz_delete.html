@@ -1,0 +1,16 @@
+{% extends "core/base.html" %}
+{% block title %}Supprimer un quiz | Amis du Savoir{% endblock %}
+{% block content %}
+<div class="page-title">
+    <h1>Supprimer le quiz</h1>
+</div>
+<div class="panel">
+    <p>Voulez-vous vraiment supprimer le quiz <strong>{{ quiz.title }}</strong> ?</p>
+    <p>Cette action est définitive si aucune tentative n'a été enregistrée.</p>
+    <form method="post">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-primary">Confirmer la suppression</button>
+        <a href="{% url 'quiz_manage' %}" class="btn btn-outline">Annuler</a>
+    </form>
+</div>
+{% endblock %}

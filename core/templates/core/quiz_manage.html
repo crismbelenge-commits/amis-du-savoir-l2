@@ -1,0 +1,43 @@
+{% extends "core/base.html" %}
+{% block title %}Gestion des quiz | Amis du Savoir{% endblock %}
+{% block content %}
+<div class="page-title">
+    <span class="eyebrow">ESPACE ADMINISTRATEUR</span>
+    <h1>Gestion des quiz</h1>
+    <p>Créez, modifiez et gérez les évaluations des étudiants.</p>
+</div>
+
+<div class="panel">
+    <a href="{% url 'quiz_create' %}" class="btn btn-primary">+ Créer un quiz</a>
+</div>
+
+<div class="card-grid">
+{% for quiz in quizzes %}
+    <article class="content-card">
+        <small>{{ quiz.subject.name }}</small>
+        <h3>{{ quiz.title }}</h3>
+        <p>{{ quiz.description|default:"Aucune description."|truncatechars:120 }}</p>
+        <div class="quiz-infos">
+            <span>{{ quiz.question_count }} question(s)</span>
+            <span>{{ quiz.attempt_count }} tentative(s)</span>
+        </div>
+        {% if quiz.published %}
+            <span class="pill">Publié</span>
+        {% else %}
+            <span class="pill important">Brouillon</span>
+        {% endif %}
+        <p>
+            <a class="btn btn-primary" href="{% url 'quiz_edit' quiz.pk %}">Modifier</a>
+            <a class="btn btn-outline" href="{% url 'quiz_delete' quiz.pk %}">Supprimer</a>
+        </p>
+        <a class="btn btn-outline" href="{% url 'quiz_detail' quiz.pk %}">Gérer les questions</a>
+        <a class="btn btn-primary" href="{% url 'quiz_preview' quiz.pk %}">Aperçu étudiant</a>
+    </article>
+{% empty %}
+    <div class="empty-card">
+        <h3>Aucun quiz créé</h3>
+        <p>Commencez par créer votre première évaluation.</p>
+    </div>
+{% endfor %}
+</div>
+{% endblock %}

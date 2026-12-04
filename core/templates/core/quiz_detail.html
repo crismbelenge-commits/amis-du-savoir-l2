@@ -1,0 +1,219 @@
+{% extends "core/base.html" %}
+
+{% block title %}{{ quiz.title }} | Gestion du quiz{% endblock %}
+
+{% block content %}
+<div class="page-title">
+    <span class="eyebrow">ESPACE ADMINISTRATEUR</span>
+    <h1>{{ quiz.title }}</h1>
+    <p>{{ quiz.subject.name }} — Gestion des questions et des réponses</p>
+</div>
+
+<div class="panel">
+    <p>{{ quiz.description|default:"Aucune description." }}</p>
+    <p><strong>Durée :</strong> {{ quiz.duration_minutes }} minutes</p>
+
+    {% if has_attempts %}
+        <p class="pill important">
+            Structure verrouillée : des étudiants ont déjà commencé ce quiz.
+        </p>
+    {% else %}
+        <a href="{% url 'question_create' quiz.pk %}" class="btn btn-primary">
+            + Ajouter une question
+        </a>
+    {% endif %}
+
+    <a href="{% url 'quiz_manage' %}" class="btn btn-outline">
+        Retour aux quiz
+    </a>
+</div>
+
+<div class="page-title">
+    <h2>Questions ({{ questions|length }})</h2>
+</div>
+
+{% if not has_attempts %}
+<form method="post" class="quiz-inline-form">
+    {% csrf_token %}
+{% endif %}
+
+{% for question in questions %}
+<section class="panel quiz-admin-question">
+
+    <div class="quiz-admin-heading">
+        <div>
+            <span class="eyebrow">QUESTION {{ forloop.counter }}</span>
+            <h3>{{ question.text|linebreaksbr }}</h3>
+            <p>
+                {{ question.get_question_type_display }}
+                — {{ question.points }} point(s)
+            </p>
+        </div>
+
+        {% if not has_attempts %}
+        <div class="quiz-admin-actions">
+            <a class="btn btn-primary"
+               href="{% url 'question_edit' quiz.pk question.pk %}">
+                Modifier la question
+            </a>
+        </div>
+        {% endif %}
+    </div>
+
+    {% if question.question_type == "MCQ" %}
+
+        <div class="quiz-admin-table-heading">
+            <h4>Choix proposés</h4>
+            {% if not has_attempts %}
+                <span class="eyebrow">Modification directe</span>
+            {% endif %}
+        </div>
+
+        {% if has_attempts %}
+
+            <div class="table-wrap quiz-choice-table">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>N°</th>
+                            <th>Texte du choix</th>
+                            <th>Bonne réponse</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for choice in question.choices.all %}
+                        <tr>
+                            <td>{{ forloop.counter }}</td>
+                            <td>{{ choice.text }}</td>
+                            <td>
+                                {% if choice.is_correct %}
+                                    <span class="pill quiz-correct">Oui</span>
+                                {% else %}
+                                    <span class="pill quiz-incorrect">Non</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="3">Aucun choix disponible.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+        {% else %}
+
+            {{ question.choice_formset.management_form }}
+
+            {% if question.choice_formset.non_form_errors %}
+                <div class="form-errors">
+                    {{ question.choice_formset.non_form_errors }}
+                </div>
+            {% endif %}
+
+            <div class="table-wrap quiz-choice-table">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>N°</th>
+                            <th>Texte du choix</th>
+                            <th>Bonne réponse</th>
+                            <th>Ordre</th>
+                            <th>Supprimer</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for form in question.choice_formset.forms %}
+                        <tr>
+                            <td>
+                                {% if form.instance.pk %}
+                                    {{ forloop.counter }}
+                                {% else %}
+                                    Nouveau
+                                {% endif %}
+                                {{ form.id }}
+                                {% for error in form.non_field_errors %}
+                                    <div class="form-errors">{{ error }}</div>
+                                {% endfor %}
+                            </td>
+
+                            <td>
+                                {{ form.text }}
+                                {% for error in form.text.errors %}
+                                    <div class="form-errors">{{ error }}</div>
+                                {% endfor %}
+                            </td>
+
+                            <td>
+                                {{ form.is_correct }}
+                                {% for error in form.is_correct.errors %}
+                                    <div class="form-errors">{{ error }}</div>
+                                {% endfor %}
+                            </td>
+
+                            <td>
+                                {{ form.order }}
+                                {% for error in form.order.errors %}
+                                    <div class="form-errors">{{ error }}</div>
+                                {% endfor %}
+                            </td>
+
+                            <td>
+                                {% if form.instance.pk %}
+                                    {{ form.DELETE }}
+                                {% else %}
+                                    —
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+        {% endif %}
+
+    {% elif question.question_type == "TRUE_FALSE" %}
+
+        <div class="quiz-answer-info">
+            <strong>Bonne réponse :</strong>
+            {% if question.correct_boolean %}
+                Vrai
+            {% else %}
+                Faux
+            {% endif %}
+        </div>
+
+    {% else %}
+
+        <div class="quiz-answer-info">
+            Réponse écrite — correction par l'administrateur.
+        </div>
+
+    {% endif %}
+
+    {% if not has_attempts and question.question_type == "MCQ" %}
+        <p class="quiz-inline-help">
+            Pour ajouter un choix, remplissez la ligne « Nouveau ».
+            Pour supprimer un choix existant, cochez sa case « Supprimer ».
+        </p>
+        <button type="submit" class="btn btn-primary">
+            Enregistrer tous les choix
+        </button>
+    {% endif %}
+
+</section>
+
+{% empty %}
+<div class="empty-card">
+    <h3>Aucune question</h3>
+    <p>Ajoutez les questions de cette évaluation pour commencer.</p>
+</div>
+{% endfor %}
+
+{% if not has_attempts %}
+</form>
+{% endif %}
+
+{% endblock %}

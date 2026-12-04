@@ -1,4 +1,4 @@
-﻿from io import BytesIO
+from io import BytesIO
 from django.contrib.auth import get_user_model
 from xml.sax.saxutils import escape
 from django.contrib.auth.models import User
@@ -73,6 +73,8 @@ from .forms import (
     PublicationCommentForm,
 )
 
+from .forms import QuizForm, QuestionForm, ChoiceForm, ChoiceInlineFormSetFactory
+from .models import Notification
 from .decorators import role_required
 
 
@@ -693,18 +695,25 @@ def finance(request):
 @role_required("ADMIN")
 def configure_weekly_fee(request):
     from .forms_finance import WeeklyFeeForm
+    from .models import Notification
 
     existing = None
+
     if request.method == "POST":
         try:
             month_raw = request.POST.get("month", "")
             week_raw = request.POST.get("week_number", "")
+
             if month_raw and week_raw:
-                month_start = date.fromisoformat(month_raw).replace(day=1)
+                month_start = date.fromisoformat(
+                    month_raw
+                ).replace(day=1)
+
                 existing = WeeklyFee.objects.filter(
                     month=month_start,
                     week_number=int(week_raw),
                 ).first()
+
         except (ValueError, TypeError):
             existing = None
 
@@ -716,34 +725,52 @@ def configure_weekly_fee(request):
     if request.method == "POST" and form.is_valid():
         month_start = form.cleaned_data["month"].replace(day=1)
         week_number = form.cleaned_data["week_number"]
-        amount = form.cleaned_data["amount"]
 
-        fee = WeeklyFee.objects.filter(
-            month=month_start,
-            week_number=week_number,
-        ).first()
+        previous_amount = existing.amount if existing else None
 
-        if fee and fee.payments.exists() and fee.amount != amount:
-            form.add_error(
-                "amount",
-                "Le montant ne peut pas être modifié : des paiements "
-                "ont déjà été enregistrés pour cette semaine.",
-            )
-        else:
-            fee = form.save(commit=False)
-            fee.month = month_start
-            fee.set_by = request.user
-            fee.save()
-            messages.success(request, "Montant hebdomadaire configuré.")
-            return redirect(
-                f"/caisse/?month={month_start.strftime('%Y-%m')}"
-            )
+        fee = form.save(commit=False)
+        fee.month = month_start
+        fee.set_by = request.user
+        fee.save()
+
+        if (
+            previous_amount is not None
+            and previous_amount != fee.amount
+        ):
+            UserModel = get_user_model()
+
+            recipients = UserModel.objects.filter(
+                is_active=True
+            ).exclude(pk=request.user.pk)
+
+            Notification.objects.bulk_create([
+                Notification(
+                    recipient=user,
+                    actor=request.user,
+                    message=(
+                        f"Le montant de la cotisation de la semaine "
+                        f"{week_number} ({month_start:%m/%Y}) "
+                        f"est passé de {previous_amount} FC "
+                        f"à {fee.amount} FC."
+                    ),
+                    target_url=f"/caisse/?month={month_start:%Y-%m}",
+                )
+                for user in recipients
+            ])
+
+        messages.success(
+            request,
+            "Montant hebdomadaire configuré avec succès."
+        )
+
+        return redirect(
+            f"/caisse/?month={month_start.strftime('%Y-%m')}"
+        )
 
     return render(request, "core/finance_form.html", {
         "form": form,
         "title": "Configurer un montant hebdomadaire",
     })
-
 
 @login_required
 @role_required("ADMIN", "TREASURER")
@@ -1662,6 +1689,307 @@ def monthly_finance_pdf(request):
 # ============================================================
 
 @login_required
+
+@login_required
+@role_required("ADMIN")
+def quiz_manage(request):
+    quizzes = Quiz.objects.select_related("subject").annotate(
+        question_count=Count("questions"),
+        attempt_count=Count("attempts", distinct=True),
+    )
+    return render(request, "core/quiz_manage.html", {"quizzes": quizzes})
+
+
+
+@login_required
+@role_required("ADMIN")
+def quiz_detail(request, pk):
+    quiz = get_object_or_404(
+        Quiz.objects.select_related("subject").prefetch_related(
+            "questions__choices"
+        ),
+        pk=pk,
+    )
+
+    if quiz.attempts.exists() and request.method == "POST":
+        messages.error(
+            request,
+            "Ce quiz est verrouille : une tentative existe deja."
+        )
+        return redirect("quiz_detail", pk=quiz.pk)
+
+    questions = list(quiz.questions.all())
+    formsets = []
+
+    for question in questions:
+        if question.question_type == Question.TYPE_MCQ:
+            formset = ChoiceInlineFormSetFactory(
+                request.POST or None,
+                instance=question,
+                prefix=f"choices-{question.pk}",
+            )
+            question.choice_formset = formset
+            formsets.append(formset)
+
+    if request.method == "POST" and not quiz.attempts.exists():
+        validity = [formset.is_valid() for formset in formsets]
+
+        if all(validity) and formsets:
+            with transaction.atomic():
+                locked_quiz = Quiz.objects.select_for_update().get(pk=quiz.pk)
+
+                if locked_quiz.attempts.exists():
+                    messages.error(
+                        request,
+                        "Enregistrement refuse : une tentative existe."
+                    )
+                else:
+                    for formset in formsets:
+                        formset.save()
+
+                    messages.success(
+                        request,
+                        "Les choix des questions ont ete enregistres."
+                    )
+                    return redirect("quiz_detail", pk=quiz.pk)
+
+    return render(request, "core/quiz_detail.html", {
+        "quiz": quiz,
+        "questions": questions,
+        "has_attempts": quiz.attempts.exists(),
+    })
+
+
+@login_required
+@role_required("ADMIN")
+def question_create(request, quiz_pk):
+    quiz = get_object_or_404(Quiz, pk=quiz_pk)
+
+    if quiz.attempts.exists():
+        messages.error(request, "Ce quiz a deja des tentatives. Sa structure est verrouillee.")
+        return redirect("quiz_detail", pk=quiz.pk)
+
+    form = QuestionForm(request.POST or None)
+    form.fields["quiz"].queryset = Quiz.objects.filter(pk=quiz.pk)
+
+    if request.method == "POST" and form.is_valid():
+        question = form.save()
+        messages.success(request, "Question ajoutee.")
+        return redirect("quiz_detail", pk=quiz.pk)
+
+    return render(request, "core/question_form.html", {
+        "form": form,
+        "quiz": quiz,
+        "page_title": "Ajouter une question",
+    })
+
+
+@login_required
+@role_required("ADMIN")
+def question_edit(request, quiz_pk, pk):
+    quiz = get_object_or_404(Quiz, pk=quiz_pk)
+    question = get_object_or_404(Question, pk=pk, quiz=quiz)
+
+    if quiz.attempts.exists():
+        messages.error(request, "Ce quiz a deja des tentatives. Sa structure est verrouillee.")
+        return redirect("quiz_detail", pk=quiz.pk)
+
+    form = QuestionForm(request.POST or None, instance=question)
+    form.fields["quiz"].queryset = Quiz.objects.filter(pk=quiz.pk)
+
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        messages.success(request, "Question modifiee.")
+        return redirect("quiz_detail", pk=quiz.pk)
+
+    return render(request, "core/question_form.html", {
+        "form": form,
+        "quiz": quiz,
+        "page_title": "Modifier une question",
+    })
+
+
+@login_required
+@role_required("ADMIN")
+@require_POST
+def question_delete(request, quiz_pk, pk):
+    quiz = get_object_or_404(Quiz, pk=quiz_pk)
+    question = get_object_or_404(Question, pk=pk, quiz=quiz)
+
+    if quiz.attempts.exists() or question.student_answers.exists():
+        messages.error(request, "Suppression refusee : cette question est liee a une evaluation deja commencee ou envoyee.")
+    else:
+        question.delete()
+        messages.success(request, "Question supprimee.")
+
+    return redirect("quiz_detail", pk=quiz.pk)
+
+
+@login_required
+@role_required("ADMIN")
+def choice_create(request, quiz_pk, question_pk):
+    quiz = get_object_or_404(Quiz, pk=quiz_pk)
+    question = get_object_or_404(Question, pk=question_pk, quiz=quiz)
+
+    if question.question_type != Question.TYPE_MCQ:
+        messages.error(request, "Les choix sont reserves aux questions QCM.")
+        return redirect("quiz_detail", pk=quiz.pk)
+
+    if quiz.attempts.exists():
+        messages.error(request, "Ce quiz a deja des tentatives. Sa structure est verrouillee.")
+        return redirect("quiz_detail", pk=quiz.pk)
+
+    form = ChoiceForm(request.POST or None, initial={"question": question})
+    form.fields["question"].queryset = Question.objects.filter(pk=question.pk)
+
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        messages.success(request, "Choix ajoute.")
+        return redirect("quiz_detail", pk=quiz.pk)
+
+    return render(request, "core/choice_form.html", {
+        "form": form,
+        "quiz": quiz,
+        "question": question,
+        "page_title": "Ajouter un choix",
+    })
+
+
+@login_required
+@role_required("ADMIN")
+def choice_edit(request, quiz_pk, question_pk, pk):
+    quiz = get_object_or_404(Quiz, pk=quiz_pk)
+    question = get_object_or_404(Question, pk=question_pk, quiz=quiz)
+    choice = get_object_or_404(Choice, pk=pk, question=question)
+
+    if quiz.attempts.exists():
+        messages.error(request, "Ce quiz a deja des tentatives. Sa structure est verrouillee.")
+        return redirect("quiz_detail", pk=quiz.pk)
+
+    form = ChoiceForm(request.POST or None, instance=choice)
+    form.fields["question"].queryset = Question.objects.filter(pk=question.pk)
+
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        messages.success(request, "Choix modifie.")
+        return redirect("quiz_detail", pk=quiz.pk)
+
+    return render(request, "core/choice_form.html", {
+        "form": form,
+        "quiz": quiz,
+        "question": question,
+        "page_title": "Modifier un choix",
+    })
+
+
+@login_required
+@role_required("ADMIN")
+@require_POST
+def choice_delete(request, quiz_pk, question_pk, pk):
+    quiz = get_object_or_404(Quiz, pk=quiz_pk)
+    question = get_object_or_404(Question, pk=question_pk, quiz=quiz)
+    choice = get_object_or_404(Choice, pk=pk, question=question)
+
+    if quiz.attempts.exists() or choice.selected_answers.exists():
+        messages.error(request, "Suppression refusee : ce choix est lie a une evaluation deja commencee ou envoyee.")
+    else:
+        choice.delete()
+        messages.success(request, "Choix supprime.")
+
+    return redirect("quiz_detail", pk=quiz.pk)
+
+
+@login_required
+@role_required("ADMIN")
+def quiz_create(request):
+    form = QuizForm(request.POST or None)
+
+    if request.method == "POST" and form.is_valid():
+        quiz = form.save(commit=False)
+        quiz.created_by = request.user
+        quiz.save()
+
+        if quiz.published:
+            recipients = get_user_model().objects.filter(
+                is_active=True,
+                member_profile__role="STUDENT",
+            ).exclude(pk=request.user.pk)
+
+            Notification.objects.bulk_create([
+                Notification(
+                    recipient=user,
+                    actor=request.user,
+                    message=f"Un nouveau quiz est disponible : {quiz.title}.",
+                    target_url="/quiz/",
+                )
+                for user in recipients
+            ])
+
+        messages.success(request, "Le quiz a été créé.")
+        return redirect("quiz_manage")
+
+    return render(request, "core/quiz_form.html", {
+        "form": form,
+        "page_title": "Créer un quiz",
+    })
+
+
+@login_required
+@role_required("ADMIN")
+def quiz_edit(request, pk):
+    quiz = get_object_or_404(Quiz, pk=pk)
+    was_published = quiz.published
+    form = QuizForm(request.POST or None, instance=quiz)
+
+    if request.method == "POST" and form.is_valid():
+        quiz = form.save()
+
+        if quiz.published and not was_published:
+            recipients = get_user_model().objects.filter(
+                is_active=True,
+                member_profile__role="STUDENT",
+            ).exclude(pk=request.user.pk)
+
+            Notification.objects.bulk_create([
+                Notification(
+                    recipient=user,
+                    actor=request.user,
+                    message=f"Un nouveau quiz est disponible : {quiz.title}.",
+                    target_url="/quiz/",
+                )
+                for user in recipients
+            ])
+
+        messages.success(request, "Le quiz a été modifié.")
+        return redirect("quiz_manage")
+
+    return render(request, "core/quiz_form.html", {
+        "form": form,
+        "page_title": "Modifier le quiz",
+        "quiz": quiz,
+    })
+
+
+@login_required
+@role_required("ADMIN")
+def quiz_delete(request, pk):
+    quiz = get_object_or_404(Quiz, pk=pk)
+
+    if request.method == "POST":
+        if quiz.attempts.exists():
+            messages.error(
+                request,
+                "Ce quiz possède déjà des tentatives. Il ne peut pas être supprimé."
+            )
+            return redirect("quiz_manage")
+
+        quiz.delete()
+        messages.success(request, "Le quiz a été supprimé.")
+        return redirect("quiz_manage")
+
+    return render(request, "core/quiz_delete.html", {"quiz": quiz})
+
+
 def quiz_list(request):
     now = timezone.now()
 
@@ -1754,6 +2082,24 @@ def quiz_start(request, pk):
     if not questions.exists():
         messages.error(request, "Ce quiz ne contient aucune question.")
         return redirect("quiz_list")
+
+    for question in questions.prefetch_related("choices"):
+        if question.question_type == Question.TYPE_MCQ:
+            choices = list(question.choices.all())
+            if len(choices) < 2 or sum(1 for choice in choices if choice.is_correct) != 1:
+                messages.error(
+                    request,
+                    "Ce quiz contient un QCM incomplet. Contactez l'administrateur."
+                )
+                return redirect("quiz_list")
+
+        elif question.question_type == Question.TYPE_TRUE_FALSE:
+            if question.correct_boolean is None:
+                messages.error(
+                    request,
+                    "Ce quiz contient une question vrai ou faux incomplète."
+                )
+                return redirect("quiz_list")
 
     max_score = sum(
         (question.points for question in questions),
@@ -1849,6 +2195,14 @@ def _finalize_quiz_attempt(attempt, posted_data):
             attempt.graded_at = timezone.now()
 
         attempt.save()
+
+        if attempt.status == QuizAttempt.STATUS_GRADED:
+            Notification.objects.create(
+                recipient=attempt.student,
+                actor=None,
+                message=f"Votre ?valuation ? {attempt.quiz.title} ? est corrig?e. Votre r?sultat est disponible.",
+                target_url=f"/quiz/tentative/{attempt.pk}/resultat/",
+            )
 
 
 @login_required
@@ -2012,6 +2366,14 @@ def quiz_correct_answer(request, pk):
                 update_fields=["score", "status", "graded_at"]
             )
 
+            if not pending:
+                Notification.objects.create(
+                    recipient=attempt.student,
+                    actor=request.user,
+                    message=f"La correction de votre ?valuation ? {attempt.quiz.title} ? est termin?e. Votre r?sultat est disponible.",
+                    target_url=f"/quiz/tentative/{attempt.pk}/resultat/",
+                )
+
         messages.success(
             request,
             "La réponse a été corrigée et la note recalculée.",
@@ -2160,3 +2522,75 @@ def quiz_results_dashboard(request):
         "core/quiz_results_dashboard.html",
         context,
     )
+
+# =====================================================
+# NOTIFICATIONS
+# =====================================================
+
+from .models import Notification
+
+
+@login_required
+def notification_list(request):
+    notifications = Notification.objects.filter(
+        recipient=request.user
+    ).select_related("actor")
+
+    return render(
+        request,
+        "core/notifications.html",
+        {"notifications": notifications},
+    )
+
+
+@login_required
+def notification_open(request, pk):
+    notification = get_object_or_404(
+        Notification,
+        pk=pk,
+        recipient=request.user,
+    )
+
+    if notification.read_at is None:
+        notification.read_at = timezone.now()
+        notification.save(update_fields=["read_at"])
+
+    target = notification.target_url
+
+    if target and url_has_allowed_host_and_scheme(
+        target,
+        allowed_hosts={request.get_host()},
+        require_https=request.is_secure(),
+    ):
+        return redirect(target)
+
+    return redirect("notification_list")
+
+
+@login_required
+@role_required("ADMIN")
+def quiz_preview(request, pk):
+    quiz = get_object_or_404(
+        Quiz.objects.select_related("subject").prefetch_related(
+            "questions__choices"
+        ),
+        pk=pk,
+    )
+
+    questions = []
+
+    for question in quiz.questions.all():
+        questions.append({
+            "text": question.text,
+            "question_type": question.question_type,
+            "points": question.points,
+            "choices": [
+                choice.text
+                for choice in question.choices.all()
+            ],
+        })
+
+    return render(request, "core/quiz_preview.html", {
+        "quiz": quiz,
+        "questions": questions,
+    })

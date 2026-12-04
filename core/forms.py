@@ -123,8 +123,20 @@ class PublicationCommentForm(forms.ModelForm):
 # ============================================================
 
 class QuizForm(forms.ModelForm):
+
     class Meta:
         model = Quiz
+        labels = {
+            "subject": "Matière",
+            "title": "Titre du quiz",
+            "description": "Description",
+            "duration_minutes": "Durée (minutes)",
+            "attempts_limit": "Nombre de tentatives autorisées",
+            "published": "Publier le quiz",
+            "available_from": "Date et heure de début",
+            "available_until": "Date et heure de fin",
+        }
+
         fields = [
             "subject",
             "title",
@@ -156,6 +168,35 @@ class QuizForm(forms.ModelForm):
             raise forms.ValidationError(
                 "La date de fin doit être postérieure à la date de début."
             )
+
+        if cleaned_data.get("published"):
+            if not self.instance.pk:
+                raise forms.ValidationError(
+                    "Enregistrez d'abord le quiz comme brouillon, ajoutez ses questions, puis publiez-le."
+                )
+
+            questions = self.instance.questions.prefetch_related("choices").all()
+            if not questions.exists():
+                raise forms.ValidationError(
+                    "Impossible de publier un quiz sans question."
+                )
+
+            for question in questions:
+                if question.question_type == Question.TYPE_MCQ:
+                    choices = list(question.choices.all())
+                    if len(choices) < 2:
+                        raise forms.ValidationError(
+                            f"La question « {question.text[:70]} » doit avoir au moins deux choix."
+                        )
+                    if sum(1 for choice in choices if choice.is_correct) != 1:
+                        raise forms.ValidationError(
+                            f"La question « {question.text[:70]} » doit avoir exactement une bonne réponse."
+                        )
+                elif question.question_type == Question.TYPE_TRUE_FALSE:
+                    if question.correct_boolean is None:
+                        raise forms.ValidationError(
+                            f"La question « {question.text[:70]} » doit avoir une bonne réponse."
+                        )
 
         return cleaned_data
 
@@ -255,3 +296,56 @@ class QuizAnswerGradingForm(forms.ModelForm):
                 )
 
         return points
+
+# ===== EDITION DIRECTE DES CHOIX QCM =====
+
+from django.core.exceptions import ValidationError
+from django.forms.models import BaseInlineFormSet, inlineformset_factory
+
+
+class ChoiceInlineFormSet(BaseInlineFormSet):
+
+    def clean(self):
+        super().clean()
+
+        if any(self.errors):
+            return
+
+        correct_count = 0
+
+        for form in self.forms:
+            if form in self.deleted_forms:
+                choice = form.instance
+
+                if choice.pk and choice.selected_answers.exists():
+                    raise ValidationError(
+                        "Impossible de supprimer un choix déjà utilisé "
+                        "dans une réponse étudiante."
+                    )
+                continue
+
+            if not form.cleaned_data:
+                continue
+
+            if not form.instance.pk and not form.has_changed():
+                continue
+
+            if form.cleaned_data.get("is_correct"):
+                correct_count += 1
+
+        if correct_count > 1:
+            raise ValidationError(
+                "Une question QCM ne peut avoir qu'une seule bonne réponse."
+            )
+
+
+ChoiceInlineFormSetFactory = inlineformset_factory(
+    Question,
+    Choice,
+    formset=ChoiceInlineFormSet,
+    fields=("text", "is_correct", "order"),
+    extra=1,
+    can_delete=True,
+)
+
+# ===== FIN EDITION DIRECTE DES CHOIX QCM =====

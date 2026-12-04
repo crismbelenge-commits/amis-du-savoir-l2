@@ -1,0 +1,18 @@
+{% extends "core/base.html" %}
+{% block title %}{{ page_title }} | Amis du Savoir{% endblock %}
+{% block content %}
+<div class="page-title">
+    <span class="eyebrow">GESTION DES ?VALUATIONS</span>
+    <h1>{{ page_title }}</h1>
+    <p>Quiz : {{ quiz.title }}</p>
+    <p>Question : {{ question.text }}</p>
+</div>
+<div class="panel">
+    <form method="post">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button type="submit" class="btn btn-primary">Enregistrer le choix</button>
+        <a href="{% url 'quiz_detail' quiz.pk %}" class="btn btn-outline">Annuler</a>
+    </form>
+</div>
+{% endblock %}

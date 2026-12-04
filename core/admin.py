@@ -1,5 +1,7 @@
 
 from django.contrib import admin
+from django.contrib.auth import get_user_model
+from .models import Notification
 from .models import (
     MemberProfile, Subject, Course, Exercise, PracticalWork,
     Announcement, ScheduleEvent, DiscussionTopic, DiscussionReply,
@@ -21,6 +23,24 @@ def is_quiz_admin(user):
 
     profile = getattr(user, "member_profile", None)
     return bool(profile and profile.role == "ADMIN")
+
+
+def notify_students(actor, message, target_url):
+    UserModel = get_user_model()
+    recipients = UserModel.objects.filter(
+        is_active=True,
+        member_profile__role="STUDENT",
+    ).exclude(pk=actor.pk)
+
+    Notification.objects.bulk_create([
+        Notification(
+            recipient=user,
+            actor=actor,
+            message=message,
+            target_url=target_url,
+        )
+        for user in recipients
+    ])
 
 
 class QuizAdminPermissions(admin.ModelAdmin):
@@ -89,9 +109,24 @@ class QuizAdmin(QuizAdminPermissions):
     )
 
     def save_model(self, request, obj, form, change):
+        was_published = (
+            Quiz.objects.filter(pk=obj.pk)
+            .values_list("published", flat=True)
+            .first()
+            if change else False
+        )
+
         if not change:
             obj.created_by = request.user
+
         super().save_model(request, obj, form, change)
+
+        if obj.published and not was_published:
+            notify_students(
+                request.user,
+                f"Un nouveau quiz est disponible : {obj.title}.",
+                "/quiz/",
+            )
 
 
 # ============================================================
@@ -179,7 +214,28 @@ admin.site.register(Subject)
 admin.site.register(Course)
 admin.site.register(Exercise)
 admin.site.register(PracticalWork)
-admin.site.register(Announcement)
+@admin.register(Announcement)
+class AnnouncementAdmin(admin.ModelAdmin):
+    list_display = ("title", "important", "published", "created_at")
+    list_filter = ("published", "important")
+    search_fields = ("title", "body")
+
+    def save_model(self, request, obj, form, change):
+        was_published = (
+            Announcement.objects.filter(pk=obj.pk)
+            .values_list("published", flat=True)
+            .first()
+            if change else False
+        )
+
+        super().save_model(request, obj, form, change)
+
+        if obj.published and not was_published:
+            notify_students(
+                request.user,
+                f"Nouvelle annonce : {obj.title}.",
+                "/annonces/",
+            )
 admin.site.register(ScheduleEvent)
 admin.site.register(DiscussionTopic)
 admin.site.register(DiscussionReply)

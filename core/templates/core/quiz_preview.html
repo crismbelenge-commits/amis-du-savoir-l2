@@ -1,0 +1,83 @@
+{% extends "core/base.html" %}
+
+{% block title %}Aperçu du quiz | Amis du Savoir{% endblock %}
+
+{% block content %}
+
+<div class="page-title">
+    <span class="eyebrow">APERÇU ADMINISTRATEUR — LECTURE SEULE</span>
+    <h1>{{ quiz.title }}</h1>
+    <p>{{ quiz.subject.name }}</p>
+</div>
+
+<div class="panel">
+    <p>{{ quiz.description|default:"Aucune description." }}</p>
+    <p><strong>Durée prévue :</strong> {{ quiz.duration_minutes }} minutes</p>
+    <p><strong>Nombre de questions :</strong> {{ questions|length }}</p>
+    <p class="pill important">
+        Ceci est un aperçu. Aucune réponse ne sera enregistrée.
+    </p>
+    <a href="{% url 'quiz_detail' quiz.pk %}" class="btn btn-outline">
+        Retour à la gestion des questions
+    </a>
+</div>
+
+{% for question in questions %}
+<section class="panel quiz-question">
+
+    <div class="quiz-question-heading">
+        <span class="pill">Question {{ forloop.counter }}</span>
+        <span>{{ question.points }} point(s)</span>
+    </div>
+
+    <h3>{{ question.text|linebreaksbr }}</h3>
+
+    {% if question.question_type == "MCQ" %}
+
+        <div class="quiz-options">
+            {% for choice in question.choices %}
+            <label class="quiz-option">
+                <input type="radio" disabled>
+                <span>{{ choice }}</span>
+            </label>
+            {% empty %}
+            <p>Aucun choix disponible pour cette question.</p>
+            {% endfor %}
+        </div>
+
+    {% elif question.question_type == "TRUE_FALSE" %}
+
+        <div class="quiz-options">
+            <label class="quiz-option">
+                <input type="radio" disabled>
+                <span>Vrai</span>
+            </label>
+
+            <label class="quiz-option">
+                <input type="radio" disabled>
+                <span>Faux</span>
+            </label>
+        </div>
+
+    {% elif question.question_type == "WRITTEN" %}
+
+        <textarea rows="5" disabled
+                  placeholder="Zone de réponse écrite de l'étudiant"></textarea>
+
+    {% endif %}
+
+</section>
+{% empty %}
+<div class="empty-card">
+    <h3>Aucune question disponible</h3>
+    <p>Ajoutez des questions avant de publier cette évaluation.</p>
+</div>
+{% endfor %}
+
+<div class="panel">
+    <a href="{% url 'quiz_detail' quiz.pk %}" class="btn btn-outline">
+        Retour à la gestion des questions
+    </a>
+</div>
+
+{% endblock %}
