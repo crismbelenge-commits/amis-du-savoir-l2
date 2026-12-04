@@ -63,3 +63,30 @@ document.addEventListener("DOMContentLoaded", function () {
     });
   }
 });
+
+/* =====================================================================
+   MODE SOMBRE (PERSISTANCE LOCALSTORAGE)
+   ===================================================================== */
+(function () {
+  const storageKey = "amis_du_savoir_dark_mode";
+  const btn = document.getElementById("theme-toggle");
+
+  function applyTheme(isDark) {
+    document.body.classList.toggle("dark-mode", isDark);
+    if (btn) {
+      btn.textContent = isDark ? "☀️ Clair" : "🌙 Sombre";
+      btn.setAttribute("aria-pressed", isDark ? "true" : "false");
+    }
+  }
+
+  const saved = localStorage.getItem(storageKey) === "1";
+  applyTheme(saved);
+
+  if (btn) {
+    btn.addEventListener("click", function () {
+      const nextDark = !document.body.classList.contains("dark-mode");
+      localStorage.setItem(storageKey, nextDark ? "1" : "0");
+      applyTheme(nextDark);
+    });
+  }
+})();

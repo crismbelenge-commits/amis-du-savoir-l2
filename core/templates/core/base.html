@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#10243e">
   <title>{% block title %}Amis du Savoir L2{% endblock %}</title>
-  <link rel="stylesheet" href="{% static 'core/css/site.css' %}?v=20261205_0110">
+  <link rel="stylesheet" href="{% static 'core/css/site.css' %}?v=20261205_0115">
 </head>
 <body>
 <header class="topbar">
@@ -16,6 +16,7 @@
   </a>
 
   <button class="menu-toggle" type="button" aria-label="Ouvrir le menu" aria-expanded="false" aria-controls="primary-nav">☰</button>
+  <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Basculer le mode sombre">🌙 Sombre</button>
 
   <nav class="nav" id="primary-nav" aria-label="Navigation principale">
     {% if user.is_authenticated %}
