@@ -4715,3 +4715,71 @@ body.nav-open .topbar #primary-nav.nav .logout-form button {
     flex-shrink: 0;
   }
 }
+
+/* =====================================================================
+   ÉLARGISSEMENT DU MENU MOBILE (<= 650px) POUR AFFICHER TOUS LES LIENS
+   ===================================================================== */
+
+@media (max-width: 650px) {
+  body.nav-open .topbar #primary-nav,
+  body.nav-open .topbar #primary-nav.nav,
+  body.nav-open #primary-nav {
+    display: flex !important;
+    position: fixed !important;
+    top: 64px !important;
+    left: 4px !important;
+    right: 4px !important;
+    bottom: 64px !important;
+    width: auto !important;
+    max-width: none !important;
+    height: auto !important;
+    max-height: none !important;
+    padding: 8px 10px 14px !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    justify-content: flex-start !important;
+    gap: 2px !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch;
+    background: linear-gradient(180deg, #081e42 0%, #0d2b5c 100%) !important;
+    color: #ffffff !important;
+    border-radius: 12px !important;
+    box-shadow: 0 20px 45px rgba(0, 0, 0, 0.45) !important;
+    z-index: 9999 !important;
+  }
+
+  body.nav-open .topbar #primary-nav .nav-profile {
+    padding: 6px 8px !important;
+    margin-bottom: 4px !important;
+    flex-shrink: 0;
+  }
+
+  body.nav-open .topbar #primary-nav .nav-avatar {
+    width: 34px !important;
+    height: 34px !important;
+    flex: 0 0 34px !important;
+  }
+
+  body.nav-open .topbar #primary-nav > a,
+  body.nav-open #primary-nav > a {
+    display: flex !important;
+    align-items: center;
+    padding: 7px 10px !important;
+    border-radius: 8px;
+    color: #ffffff !important;
+    font-size: 13px !important;
+    line-height: 1.2 !important;
+    flex-shrink: 0;
+  }
+
+  body.nav-open .topbar #primary-nav .logout-form {
+    margin-top: 4px !important;
+    padding-top: 6px !important;
+    flex-shrink: 0;
+  }
+
+  body.nav-open .topbar #primary-nav .logout-form button {
+    padding: 7px 10px !important;
+    font-size: 13px !important;
+  }
+}
