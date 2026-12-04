@@ -4,8 +4,8 @@
 
 {% block content %}
 
-<div class="dashboard-head">
-    <div>
+<section class="dashboard-head dashboard-hero">
+    <div class="dashboard-hero-copy">
         <span class="eyebrow">ESPACE PERSONNEL</span>
         <h1>{{ greeting }} {{ user.first_name|default:user.username }} 👋</h1>
         <p>Voici ce qui se passe dans votre communauté.</p>
@@ -13,28 +13,28 @@
     <a class="btn btn-primary" href="{% url 'topics' %}">
         Nouvelle discussion +
     </a>
-</div>
+</section>
 
 <div class="metric-grid">
-    <div class="metric">
+    <div class="metric metric-card-1">
         <span class="metric-label">Matières</span>
         <strong>{{ subjects_count }}</strong>
         <small>Votre espace pédagogique</small>
     </div>
 
-    <div class="metric">
+    <div class="metric metric-card-2">
         <span class="metric-label">Cours disponibles</span>
         <strong>{{ courses_count }}</strong>
         <small>Supports à consulter</small>
     </div>
 
-    <div class="metric">
+    <div class="metric metric-card-3">
         <span class="metric-label">Discussions</span>
         <strong>{{ topics_count }}</strong>
         <small>Échanges de la communauté</small>
     </div>
 
-    <div class="metric">
+    <div class="metric metric-card-4">
         <span class="metric-label">Messages non lus</span>
         <strong>{{ unread }}</strong>
         <small>Dans votre messagerie</small>
