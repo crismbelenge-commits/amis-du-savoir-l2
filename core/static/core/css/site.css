@@ -5288,3 +5288,80 @@ body.dark-mode .footer {
   color: #cbd5e1;
   border-top-color: rgba(255, 255, 255, 0.1);
 }
+
+/* =====================================================================
+   BOUTON ET THÈME MODE SOMBRE (body.dark-mode)
+   ===================================================================== */
+
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 11px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: rgba(8, 30, 66, 0.78);
+  color: #ffffff;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.theme-toggle:hover,
+.theme-toggle:focus-visible {
+  background: #081e42;
+}
+
+body.dark-mode {
+  --bg: #0b1324;
+  --surface: #121d33;
+  --ink: #e5edf8;
+  --muted: #9fb0c9;
+  --line: rgba(255, 255, 255, 0.12);
+  background-color: #0b1324;
+  color: #e5edf8;
+}
+
+body.dark-mode .page,
+body.dark-mode main,
+body.dark-mode section.panel,
+body.dark-mode .panel,
+body.dark-mode .card,
+body.dark-mode .metric,
+body.dark-mode .financial-card,
+body.dark-mode .chart-panel {
+  background-color: #121d33;
+  color: #e5edf8;
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+body.dark-mode h1,
+body.dark-mode h2,
+body.dark-mode h3,
+body.dark-mode h4,
+body.dark-mode strong,
+body.dark-mode b {
+  color: #f8fafc;
+}
+
+body.dark-mode p,
+body.dark-mode small,
+body.dark-mode .muted {
+  color: #cbd5e1;
+}
+
+body.dark-mode .quickbar {
+  background: #0d172a;
+  border-top-color: rgba(255, 255, 255, 0.12);
+}
+
+body.dark-mode .quickbar a {
+  color: #e2e8f0;
+}
+
+body.dark-mode .footer {
+  background: #081120;
+  color: #cbd5e1;
+  border-top-color: rgba(255, 255, 255, 0.1);
+}
