@@ -9,7 +9,7 @@
 <section class="panel form-panel">
     <p>Voulez-vous vraiment supprimer {{ object_label }} ?</p>
     <p><strong>{{ object_description }}</strong></p>
-    <p>Cette op?ration est d?finitive.</p>
+    <p>Cette opération est définitive.</p>
     <form method="post" class="form">
         {% csrf_token %}
         <button class="btn btn-primary" type="submit">Confirmer la suppression</button>

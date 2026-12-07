@@ -5365,3 +5365,63 @@ body.dark-mode .footer {
   color: #cbd5e1;
   border-top-color: rgba(255, 255, 255, 0.1);
 }
+
+/* CORRECTION CIBLEE : MENU LATERAL A DROITE SUR DESKTOP */
+@media (min-width: 651px) {
+  body.nav-open .topbar #primary-nav.nav {
+    left: auto !important;
+    right: 0 !important;
+    box-shadow: -8px 0 28px rgba(8, 30, 66, 0.22) !important;
+  }
+}
+/* POSITION FINALE DU BOUTON HAMBURGER */
+@media (max-width: 650px) {
+  .topbar .menu-toggle {
+    position: absolute !important;
+    top: 12px !important;
+    right: 18px !important;
+    left: auto !important;
+    margin: 0 !important;
+    transform: none !important;
+  }
+}
+
+/* POSITION FINALE : HAMBURGER A DROITE SUR MOBILE */
+@media (max-width: 650px) {
+  .topbar {
+    position: sticky !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+  }
+
+  .topbar .menu-toggle {
+    position: absolute !important;
+    top: 50% !important;
+    right: 18px !important;
+    left: auto !important;
+    margin: 0 !important;
+    transform: translateY(-50%) !important;
+    z-index: 1000 !important;
+  }
+}
+
+/* POSITION FINALE : HAMBURGER A DROITE SUR MOBILE */
+@media (max-width: 650px) {
+  .topbar {
+    position: sticky !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+  }
+
+  .topbar .menu-toggle {
+    position: absolute !important;
+    top: 50% !important;
+    right: 18px !important;
+    left: auto !important;
+    margin: 0 !important;
+    transform: translateY(-50%) !important;
+    z-index: 1000 !important;
+  }
+}

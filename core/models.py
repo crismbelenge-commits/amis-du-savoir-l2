@@ -168,11 +168,14 @@ class Contribution(models.Model):
     WEEKLY = "WEEKLY"
     BIRTHDAY = "BIRTHDAY"
     SUPPORT = "SUPPORT"
+    PRACTICE = "PRACTICE"
     OTHER = "OTHER"
+
     MOTIVES = [
         (WEEKLY, "Caisse hebdomadaire"),
         (BIRTHDAY, "Anniversaire"),
         (SUPPORT, "Achat support"),
+        (PRACTICE, "Pratique"),
         (OTHER, "Autre"),
     ]
     member = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="contributions")

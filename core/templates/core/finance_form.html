@@ -1,6 +1,100 @@
+
 {% extends "core/base.html" %}
+
 {% block title %}{{ title }} · Caisse{% endblock %}
+
 {% block content %}
-<div class="page-title"><a class="back-link" href="{% url 'finance' %}">← Retour à la caisse</a><span class="eyebrow">TRÉSORERIE</span><h1>{{ title }}</h1><p>Vérifiez les informations avant de valider l'enregistrement.</p></div>
-<section class="panel form-panel"><form method="post" enctype="multipart/form-data" class="form finance-form">{% csrf_token %}{{ form.as_p }}<button class="btn btn-primary" type="submit">Enregistrer</button></form></section>
+<div class="page-title">
+    <a class="back-link" href="{% url 'finance' %}">← Retour à la caisse</a>
+    <span class="eyebrow">TRÉSORERIE</span>
+    <h1>{{ title }}</h1>
+    <p>Vérifiez les informations avant de valider l'enregistrement.</p>
+</div>
+
+<section class="panel form-panel">
+    <form method="post" enctype="multipart/form-data" class="form finance-form">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button class="btn btn-primary" type="submit">Enregistrer</button>
+    </form>
+</section>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    // Gestion du formulaire des dépenses
+    const motive = document.getElementById("id_motive");
+    const description = document.getElementById("id_description");
+    const descriptionLabel = document.querySelector(
+        'label[for="id_description"]'
+    );
+
+    if (motive && description && descriptionLabel) {
+
+        function updateDescription() {
+            const value = motive.value;
+
+            if (value === "SUPPORT") {
+                descriptionLabel.textContent = "Nom du support";
+                description.placeholder = "Saisir le nom du support";
+            } else if (value === "PRACTICE") {
+                descriptionLabel.textContent = "Nom du cours";
+                description.placeholder = "Saisir le nom du cours";
+            } else if (value === "BIRTHDAY") {
+                descriptionLabel.textContent = "Nom du membre concerné";
+                description.placeholder = "Saisir le nom du membre";
+            } else {
+                descriptionLabel.textContent = "Description";
+                description.placeholder = "Décrire la dépense";
+            }
+        }
+
+        motive.addEventListener("change", updateDescription);
+        updateDescription();
+    }
+
+    // Gestion du formulaire des cotisations
+    const note = document.getElementById("id_note");
+    const weeklyFee = document.getElementById("id_weekly_fee");
+    const noteLabel = document.querySelector('label[for="id_note"]');
+
+    if (motive && note && weeklyFee && noteLabel) {
+
+        const noteRow = note.closest("p");
+        const weeklyRow = weeklyFee.closest("p");
+
+        function updateContributionFields() {
+            const value = motive.value;
+
+            if (value === "WEEKLY") {
+                if (weeklyRow) weeklyRow.style.display = "";
+                if (noteRow) noteRow.style.display = "none";
+                return;
+            }
+
+            if (weeklyRow) weeklyRow.style.display = "none";
+            if (noteRow) noteRow.style.display = "";
+
+            weeklyFee.value = "";
+
+            if (value === "BIRTHDAY") {
+                noteLabel.textContent = "Nom de la personne";
+                note.placeholder = "Saisir le nom de la personne concernée";
+            } else if (value === "SUPPORT") {
+                noteLabel.textContent = "Nom du support";
+                note.placeholder = "Saisir le nom du support acheté";
+            } else if (value === "PRACTICE") {
+                noteLabel.textContent = "Nom du cours";
+                note.placeholder = "Saisir le nom du cours concerné";
+            } else {
+                noteLabel.textContent = "Précision du motif";
+                note.placeholder = "Décrire précisément le motif du paiement";
+            }
+        }
+
+        motive.addEventListener("change", updateContributionFields);
+        updateContributionFields();
+    }
+});
+</script>
 {% endblock %}

@@ -549,6 +549,10 @@ def finance(request):
         request.user.is_superuser
         or (profile and profile.role in ("ADMIN", "TREASURER"))
     )
+    can_configure = (
+        request.user.is_superuser
+        or (profile and profile.role == "ADMIN")
+    )
 
     month_value = request.GET.get("month", "")
     try:
@@ -573,7 +577,11 @@ def finance(request):
             member=request.user
         ).select_related("weekly_fee").order_by("-paid_on")
         expenses = Expense.objects.none()
-
+    weekly_contributions = contributions.filter(motive="WEEKLY")
+    birthday_contributions = contributions.filter(motive="BIRTHDAY")
+    support_contributions = contributions.filter(motive="SUPPORT")
+    practice_contributions = contributions.filter(motive="PRACTICE")
+    other_contributions = contributions.filter(motive="OTHER")
     total_in = contributions.aggregate(v=Sum("amount"))["v"] or Decimal("0")
     total_out = expenses.aggregate(v=Sum("amount"))["v"] or Decimal("0")
 
@@ -581,6 +589,14 @@ def finance(request):
         WeeklyFee.objects.filter(month=month_start).order_by("week_number")
     )
     fees_by_week = {fee.week_number: fee for fee in fees}
+
+    fee_rows = [
+        {
+            "number": number,
+            "fee": fees_by_week.get(number),
+        }
+        for number in range(1, 5)
+    ]
 
     if privileged:
         students = User.objects.filter(
@@ -676,9 +692,25 @@ def finance(request):
             )
         ]
 
+    support_expenses = expenses.filter(motive="SUPPORT")
+    practice_expenses = expenses.filter(motive="PRACTICE")
+    birthday_expenses = expenses.filter(motive="BIRTHDAY")
+    other_expenses = expenses.exclude(
+        motive__in=["SUPPORT", "PRACTICE", "BIRTHDAY"]
+    )
+
     return render(request, "core/finance.html", {
         "contributions": contributions,
+        "weekly_contributions": weekly_contributions,
+        "birthday_contributions": birthday_contributions,
+        "support_contributions": support_contributions,
+        "practice_contributions": practice_contributions,
+        "other_contributions": other_contributions,
         "expenses": expenses,
+        "support_expenses": support_expenses,
+        "practice_expenses": practice_expenses,
+        "birthday_expenses": birthday_expenses,
+        "other_expenses": other_expenses,
         "total_in": total_in,
         "total_out": total_out,
         "balance": total_in - total_out,
@@ -688,8 +720,9 @@ def finance(request):
         "month_value": month_start.strftime("%Y-%m"),
         "month_label": month_start.strftime("%m/%Y"),
         "fees": fees,
+        "fee_rows": fee_rows,
+        "can_configure": can_configure,
     })
-
 
 @login_required
 @role_required("ADMIN")

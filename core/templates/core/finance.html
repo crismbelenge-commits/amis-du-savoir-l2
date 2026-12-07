@@ -1,111 +1,606 @@
 {% extends "core/base.html" %}
 {% block title %}Caisse · Amis du Savoir{% endblock %}
+
 {% block content %}
-<header class="page-title finance-title"><span class="eyebrow">TRANSPARENCE & GESTION</span><h1>{% if privileged %}Gestion de la caisse{% else %}Ma caisse{% endif %}</h1><p>{% if privileged %}Suivez les cotisations hebdomadaires, les paiements et les dépenses du groupe.{% else %}Consultez vos cotisations et le statut de chaque semaine.{% endif %}</p></header>
+<header class="page-title finance-title">
+    <span class="eyebrow">TRANSPARENCE & GESTION</span>
+    <h1>{% if privileged %}Gestion de la caisse{% else %}Ma caisse{% endif %}</h1>
+    <p>
+        {% if privileged %}
+            Suivez les cotisations hebdomadaires, les paiements et les dépenses du groupe.
+        {% else %}
+            Consultez vos cotisations et le statut de chaque semaine.
+        {% endif %}
+    </p>
+</header>
+
 <div class="metric-grid finance-metrics">
-  <div class="metric"><span class="metric-label">Cotisations enregistrées</span><strong>{{ total_in|floatformat:2 }} <small>FC</small></strong></div>
-  {% if privileged %}<div class="metric"><span class="metric-label">Dépenses</span><strong>{{ total_out|floatformat:2 }} <small>FC</small></strong></div><div class="metric accent"><span class="metric-label">Solde calculé</span><strong>{{ balance|floatformat:2 }} <small>FC</small></strong></div>{% endif %}
+    <div class="metric">
+        <span class="metric-label">Cotisations enregistrées</span>
+        <strong>{{ total_in|floatformat:2 }} <small>FC</small></strong>
+    </div>
+    {% if privileged %}
+    <div class="metric">
+        <span class="metric-label">Dépenses</span>
+        <strong>{{ total_out|floatformat:2 }} <small>FC</small></strong>
+    </div>
+    <div class="metric accent">
+        <span class="metric-label">Solde calculé</span>
+        <strong>{{ balance|floatformat:2 }} <small>FC</small></strong>
+    </div>
+    {% endif %}
 </div>
+
+<!-- TABLEAU 1 : SUIVI HEBDOMADAIRE -->
 <section class="panel week-panel">
-  <div class="panel-heading"><div><span class="eyebrow">SUIVI HEBDOMADAIRE</span><h2>Cotisations du mois</h2><p class="panel-subtitle">Mois sélectionné : <strong>{{ month_label }}</strong></p></div>
-    <form method="get" class="month-picker"><label for="finance-month">Choisir le mois</label><div class="month-picker-row"><input id="finance-month" type="month" name="month" value="{{ month_value }}"><button class="btn btn-primary small" type="submit">Afficher</button></div></form>
-  </div>
-  {% if privileged %}
-<div class="action-row finance-actions">
-    <a class="btn btn-primary" href="{% url 'record_contribution' %}?month={{ month_value }}">
-        + Enregistrer un paiement
-    </a>
+    <div class="panel-heading">
+        <div>
+            <span class="eyebrow">TABLEAU 1</span>
+            <h2>Suivi des cotisations hebdomadaires</h2>
+            <p class="panel-subtitle">
+                Mois sélectionné : <strong>{{ month_label }}</strong>
+            </p>
+        </div>
 
-    <a class="btn btn-light" href="{% url 'record_expense' %}">
-        + Ajouter une dépense
-    </a>
-
-    <a class="btn btn-light" href="{% url 'monthly_finance_pdf' %}?month={{ month_value }}">
-        Télécharger le rapport mensuel PDF
-    </a>
-</div>
-
-  <form method="get" class="month-picker" style="margin-bottom:20px">
-    <input type="hidden" name="month" value="{{ month_value }}">
-    <label for="payment-status">Filtrer les membres</label>
-    <div class="month-picker-row">
-      <select name="payment_status" id="payment-status">
-        <option value="all" {% if payment_filter == "all" %}selected{% endif %}>Tous les membres</option>
-        <option value="unpaid" {% if payment_filter == "unpaid" %}selected{% endif %}>Avec des semaines impay?es</option>
-        <option value="partial" {% if payment_filter == "partial" %}selected{% endif %}>Paiements partiels</option>
-        <option value="paid" {% if payment_filter == "paid" %}selected{% endif %}>Totalement ? jour</option>
-      </select>
-      <button class="btn btn-primary small" type="submit">Filtrer</button>
+        <form method="get" class="month-picker">
+            <label for="finance-month">Choisir le mois</label>
+            <div class="month-picker-row">
+                <input id="finance-month" type="month" name="month" value="{{ month_value }}">
+                <button class="btn btn-primary small" type="submit">Afficher</button>
+            </div>
+        </form>
     </div>
-  </form>
-  {% endif %}
-  <div class="table-wrap finance-week-wrap"><table class="finance-week-table"><thead><tr><th class="member-col">Membre</th><th>Semaine 1<small class="th-amount">Montant selon configuration</small></th><th>Semaine 2<small class="th-amount">Montant selon configuration</small></th><th>Semaine 3<small class="th-amount">Montant selon configuration</small></th><th>Semaine 4<small class="th-amount">Montant selon configuration</small></th><th>Total paye</th><th>Reste a payer</th></tr></thead>
-  {% if weekly_rows %}<tbody>{% for row in weekly_rows %}<tr><td class="member-cell"><strong>{{ row.member.first_name|default:row.member.username }}</strong><small>{{ row.member.username }}</small></td>{% for week in row.weeks %}<td class="week-cell"><div class="week-amount">{% if week.expected != None %}<strong>{{ week.paid|floatformat:2 }}</strong><span> / {{ week.expected|floatformat:2 }} FC</span>{% else %}<span class="not-set">Montant non configuré</span>{% endif %}</div><span class="status-pill {% if week.status == 'Payé' %}status-paid{% elif week.status == 'Partiellement payé' %}status-partial{% elif week.status == 'Impayé' %}status-unpaid{% else %}status-empty{% endif %}">{{ week.status }}</span>{% if week.expected != None and week.remaining != None %}<small class="remaining">Reste : {{ week.remaining|floatformat:2 }} FC</small>{% endif %}{% if privileged %}<div class="week-actions">{% if week.fee %}<a href="{% url 'record_contribution' %}?month={{ month_value }}&weekly_fee={{ week.fee.pk }}">Enregistrer</a>{% endif %}<a href="{% url 'configure_weekly_fee' %}?month={{ month_value }}&week_number={{ week.number }}">{% if week.fee %}Modifier montant{% else %}Configurer{% endif %}</a></div>{% endif %}</td>{% endfor %}
-<td><strong>{{ row.total_paid|floatformat:2 }} FC</strong></td>
-<td><strong>{{ row.total_remaining|floatformat:2 }} FC</strong></td>
-</tr>{% endfor %}</tbody>{% endif %}
-  </table></div>
-  {% if not weekly_rows %}<p class="empty-state">Aucun membre à afficher pour ce mois.</p>{% endif %}
+
+    {% if privileged %}
+    <div class="action-row finance-actions">
+        <a class="btn btn-primary" href="{% url 'record_contribution' %}?month={{ month_value }}">
+            + Enregistrer un paiement
+        </a>
+        <a class="btn btn-light" href="{% url 'record_expense' %}">
+            + Ajouter une dépense
+        </a>
+        <a class="btn btn-light" href="{% url 'monthly_finance_pdf' %}?month={{ month_value }}">
+            Télécharger le rapport mensuel PDF
+        </a>
+    </div>
+
+    <form method="get" class="month-picker" style="margin-bottom:20px">
+        <input type="hidden" name="month" value="{{ month_value }}">
+        <label for="payment-status">Filtrer les membres</label>
+        <div class="month-picker-row">
+            <select name="payment_status" id="payment-status">
+                <option value="all" {% if payment_filter == "all" %}selected{% endif %}>Tous les membres</option>
+                <option value="unpaid" {% if payment_filter == "unpaid" %}selected{% endif %}>Avec des semaines impayées</option>
+                <option value="partial" {% if payment_filter == "partial" %}selected{% endif %}>Paiements partiels</option>
+                <option value="paid" {% if payment_filter == "paid" %}selected{% endif %}>Totalement à jour</option>
+            </select>
+            <button class="btn btn-primary small" type="submit">Filtrer</button>
+        </div>
+    </form>
+    {% endif %}
+
+    <div class="table-wrap finance-week-wrap">
+        <table class="finance-week-table">
+            <thead>
+                <tr>
+                    <th class="member-col">Membre</th>
+                    <th>Semaine 1</th>
+                    <th>Semaine 2</th>
+                    <th>Semaine 3</th>
+                    <th>Semaine 4</th>
+                    <th>Total payé</th>
+                    <th>Reste à payer</th>
+                </tr>
+            </thead>
+
+            {% if weekly_rows %}
+            <tbody>
+                {% for row in weekly_rows %}
+                <tr>
+                    <td class="member-cell">
+                        <strong>{{ row.member.first_name|default:row.member.username }}</strong>
+                        <small>{{ row.member.username }}</small>
+                    </td>
+
+                    {% for week in row.weeks %}
+                    <td class="week-cell">
+                        <div class="week-amount">
+                            {% if week.expected != None %}
+                                <strong>{{ week.paid|floatformat:2 }}</strong>
+                                <span> / {{ week.expected|floatformat:2 }} FC</span>
+                            {% else %}
+                                <span class="not-set">Montant non configuré</span>
+                            {% endif %}
+                        </div>
+
+                        <span class="status-pill {% if week.status == 'Payé' %}status-paid{% elif week.status == 'Partiellement payé' %}status-partial{% elif week.status == 'Impayé' %}status-unpaid{% else %}status-empty{% endif %}">
+                            {{ week.status }}
+                        </span>
+
+                        {% if week.expected != None and week.remaining != None %}
+                        <small class="remaining">
+                            Reste : {{ week.remaining|floatformat:2 }} FC
+                        </small>
+                        {% endif %}
+
+                        {% if privileged and week.fee %}
+                        <div class="week-actions">
+                            <a href="{% url 'record_contribution' %}?month={{ month_value }}&weekly_fee={{ week.fee.pk }}">
+                                Enregistrer
+                            </a>
+                        </div>
+                        {% endif %}
+                    </td>
+                    {% endfor %}
+
+                    <td><strong>{{ row.total_paid|floatformat:2 }} FC</strong></td>
+                    <td><strong>{{ row.total_remaining|floatformat:2 }} FC</strong></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+            {% endif %}
+        </table>
+    </div>
+
+    {% if not weekly_rows %}
+    <p class="empty-state">Aucun membre à afficher pour ce mois.</p>
+    {% endif %}
 </section>
+
+<!-- TABLEAU 2 : CONFIGURATION DES SEMAINES -->
+{% if can_configure %}
 <section class="panel">
-<div class="panel-heading">
-    <div>
-        <span class="eyebrow">HISTORIQUE</span>
-        <h2>{% if privileged %}Dernieres cotisations{% else %}Mes paiements{% endif %}</h2>
+    <div class="panel-heading">
+        <div>
+            <span class="eyebrow">TABLEAU 2 · ADMINISTRATION</span>
+            <h2>Configuration des montants hebdomadaires</h2>
+            <p class="panel-subtitle">
+                Montants prévus pour {{ month_label }}
+            </p>
+        </div>
     </div>
-</div>
-<div class="table-wrap">
-<table>
-<thead>
-<tr>
-    <th>Recu</th>
-    <th>Membre</th>
-    <th>Motif</th>
-    <th>Semaine payee</th>
-    <th>Mois concerne</th>
-    <th>Date de paiement</th>
-    <th>Montant</th>
-    <th>Actions</th>
-</tr>
-</thead>
-<tbody>
-{% for x in contributions %}
-<tr>
-    <td>{{ x.receipt_number|default:"?" }}</td>
-    <td><strong>{{ x.member.get_full_name|default:x.member.username }}</strong></td>
-    <td>{{ x.get_motive_display }}</td>
-    <td>
-        {% if x.weekly_fee %}
-            Semaine {{ x.weekly_fee.week_number }}
-        {% else %}
-            Non precisee
-        {% endif %}
-    </td>
-    <td>
-        {% if x.weekly_fee %}
-            {{ x.weekly_fee.month|date:"m/Y" }}
-        {% else %}
-            ?
-        {% endif %}
-    </td>
-    <td>{{ x.paid_on|date:"d/m/Y" }}</td>
-    <td><strong>{{ x.amount|floatformat:2 }} FC</strong></td>
-<td>
-    <a href="{% url 'contribution_receipt_pdf' x.pk %}">
-        Télécharger le reçu PDF
-    </a>
-    |
-    <a href="{% url 'edit_contribution' x.pk %}">Modifier</a>
-    |
-    <a href="{% url 'delete_contribution' x.pk %}">Supprimer</a>
-</td>
-</tr>
-{% empty %}
-<tr><td colspan="7">Aucune cotisation enregistree.</td></tr>
-{% endfor %}
-</tbody>
-</table>
-</div>
+
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Semaine</th>
+                    <th>Mois</th>
+                    <th>Montant prévu</th>
+                    <th>Configuration</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in fee_rows %}
+                <tr>
+                    <td><strong>Semaine {{ row.number }}</strong></td>
+                    <td>{{ month_label }}</td>
+                    <td>
+                        {% if row.fee %}
+                            {{ row.fee.amount|floatformat:2 }} FC
+                        {% else %}
+                            <span class="not-set">Non configuré</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <a class="btn btn-light small"
+                           href="{% url 'configure_weekly_fee' %}?month={{ month_value }}&week_number={{ row.number }}">
+                            {% if row.fee %}Modifier{% else %}Configurer{% endif %}
+                        </a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
 </section>
-{% if privileged %}<section class="panel"><div class="panel-heading"><div><span class="eyebrow">SORTIES DE CAISSE</span><h2>Dépenses</h2></div></div><div class="table-wrap"><table><thead><tr><th>Date</th><th>Motif</th><th>Description</th><th>Montant</th><th>Actions</th></tr></thead><tbody>{% for x in expenses %}<tr><td>{{ x.spent_on|date:"d/m/Y" }}</td><td>{{ x.motive }}</td><td>{{ x.description }}</td><td><strong>{{ x.amount|floatformat:2 }} FC</strong></td><td><a href="{% url 'edit_expense' x.pk %}">Modifier</a> | <a href="{% url 'delete_expense' x.pk %}">Supprimer</a></td></tr>{% empty %}<tr><td colspan="4">Aucune dépense enregistrée.</td></tr>{% endfor %}</tbody></table></div></section>{% endif %}
+{% endif %}
+
+<!-- TABLEAU 3 : HISTORIQUE DES COTISATIONS -->
+
+<!-- TABLEAU 3 : CAISSE HEBDOMADAIRE -->
+<section class="panel">
+    <div class="panel-heading">
+        <div>
+            <span class="eyebrow">TABLEAU 3 · COTISATIONS</span>
+            <h2>Caisse hebdomadaire</h2>
+        </div>
+    </div>
+
+    <details class="finance-toggle"><summary>Afficher / masquer le tableau</summary><div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Reçu</th>
+                    <th>Membre</th>
+                    <th>Semaine</th>
+                    <th>Mois concerné</th>
+                    <th>Date de paiement</th>
+                    <th>Montant</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for x in weekly_contributions %}
+                <tr>
+                    <td>{{ x.receipt_number|default:"?" }}</td>
+                    <td>{{ x.member.get_full_name|default:x.member.username }}</td>
+                    <td>
+                        {% if x.weekly_fee %}
+                            Semaine {{ x.weekly_fee.week_number }}
+                        {% else %}
+                            Non précisée
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if x.weekly_fee %}
+                            {{ x.weekly_fee.month|date:"m/Y" }}
+                        {% else %}
+                            —
+                        {% endif %}
+                    </td>
+                    <td>{{ x.paid_on|date:"d/m/Y" }}</td>
+                    <td><strong>{{ x.amount|floatformat:2 }} FC</strong></td>
+                    <td>
+                        <a href="{% url 'contribution_receipt_pdf' x.pk %}">Reçu PDF</a>
+                        {% if privileged %}
+                            | <a href="{% url 'edit_contribution' x.pk %}">Modifier</a>
+                            | <a href="{% url 'delete_contribution' x.pk %}">Supprimer</a>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="7">Aucune cotisation hebdomadaire enregistrée.</td></tr>
+                {% endfor %}
+
+                <tr><td colspan="5"><strong>Total caisse hebdomadaire</strong></td><td><strong>{{ weekly_total|floatformat:2 }} FC</strong></td><td>—</td></tr>
+            </tbody>
+        </table>
+    </div></details>
+</section>
+
+<!-- TABLEAU 4 : ANNIVERSAIRES -->
+<section class="panel">
+    <div class="panel-heading">
+        <div>
+            <span class="eyebrow">TABLEAU 4 · COTISATIONS</span>
+            <h2>Anniversaires</h2>
+        </div>
+    </div>
+
+    <details class="finance-toggle"><summary>Afficher / masquer le tableau</summary><div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Reçu</th>
+                    <th>Membre</th>
+                    <th>Précision</th>
+                    <th>Date de paiement</th>
+                    <th>Montant</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for x in birthday_contributions %}
+                <tr>
+                    <td>{{ x.receipt_number|default:"?" }}</td>
+                    <td>{{ x.member.get_full_name|default:x.member.username }}</td>
+                    <td>{{ x.note|default:"—" }}</td>
+                    <td>{{ x.paid_on|date:"d/m/Y" }}</td>
+                    <td><strong>{{ x.amount|floatformat:2 }} FC</strong></td>
+                    <td>
+                        <a href="{% url 'contribution_receipt_pdf' x.pk %}">Reçu PDF</a>
+                        {% if privileged %}
+                            | <a href="{% url 'edit_contribution' x.pk %}">Modifier</a>
+                            | <a href="{% url 'delete_contribution' x.pk %}">Supprimer</a>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="6">Aucun paiement d'anniversaire enregistré.</td></tr>
+                {% endfor %}
+
+                <tr><td colspan="4"><strong>Total anniversaires</strong></td><td><strong>{{ birthday_total|floatformat:2 }} FC</strong></td><td>—</td></tr>
+            </tbody>
+        </table>
+    </div></details>
+</section>
+
+<!-- TABLEAU 5 : ACHATS DE SUPPORTS -->
+<section class="panel">
+    <div class="panel-heading">
+        <div>
+            <span class="eyebrow">TABLEAU 5 · COTISATIONS</span>
+            <h2>Achats de supports</h2>
+        </div>
+    </div>
+
+    <details class="finance-toggle"><summary>Afficher / masquer le tableau</summary><div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Reçu</th>
+                    <th>Membre</th>
+                    <th>Précision</th>
+                    <th>Date de paiement</th>
+                    <th>Montant</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for x in support_contributions %}
+                <tr>
+                    <td>{{ x.receipt_number|default:"?" }}</td>
+                    <td>{{ x.member.get_full_name|default:x.member.username }}</td>
+                    <td>{{ x.note|default:"—" }}</td>
+                    <td>{{ x.paid_on|date:"d/m/Y" }}</td>
+                    <td><strong>{{ x.amount|floatformat:2 }} FC</strong></td>
+                    <td>
+                        <a href="{% url 'contribution_receipt_pdf' x.pk %}">Reçu PDF</a>
+                        {% if privileged %}
+                            | <a href="{% url 'edit_contribution' x.pk %}">Modifier</a>
+                            | <a href="{% url 'delete_contribution' x.pk %}">Supprimer</a>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="6">Aucun paiement pour les supports enregistré.</td></tr>
+                {% endfor %}
+
+                <tr><td colspan="4"><strong>Total achats de supports</strong></td><td><strong>{{ support_total|floatformat:2 }} FC</strong></td><td>—</td></tr>
+            </tbody>
+        </table>
+    </div></details>
+</section>
+
+<!-- TABLEAU 6 : PRATIQUE -->
+<section class="panel">
+    <div class="panel-heading">
+        <div>
+            <span class="eyebrow">TABLEAU 6 · COTISATIONS</span>
+            <h2>Pratique</h2>
+        </div>
+    </div>
+
+    <details class="finance-toggle"><summary>Afficher / masquer le tableau</summary><div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Reçu</th>
+                    <th>Membre</th>
+                    <th>Précision</th>
+                    <th>Date de paiement</th>
+                    <th>Montant</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for x in practice_contributions %}
+                <tr>
+                    <td>{{ x.receipt_number|default:"?" }}</td>
+                    <td>{{ x.member.get_full_name|default:x.member.username }}</td>
+                    <td>{{ x.note|default:"—" }}</td>
+                    <td>{{ x.paid_on|date:"d/m/Y" }}</td>
+                    <td><strong>{{ x.amount|floatformat:2 }} FC</strong></td>
+                    <td>
+                        <a href="{% url 'contribution_receipt_pdf' x.pk %}">Reçu PDF</a>
+                        {% if privileged %}
+                            | <a href="{% url 'edit_contribution' x.pk %}">Modifier</a>
+                            | <a href="{% url 'delete_contribution' x.pk %}">Supprimer</a>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="6">Aucun paiement pour la pratique enregistré.</td></tr>
+                {% endfor %}
+
+                <tr><td colspan="4"><strong>Total pratique</strong></td><td><strong>{{ practice_total|floatformat:2 }} FC</strong></td><td>—</td></tr>
+            </tbody>
+        </table>
+    </div></details>
+</section>
+
+<!-- TABLEAU 7 : AUTRES PAIEMENTS -->
+<section class="panel">
+    <div class="panel-heading">
+        <div>
+            <span class="eyebrow">TABLEAU 7 · COTISATIONS</span>
+            <h2>Autres paiements</h2>
+        </div>
+    </div>
+
+    <details class="finance-toggle"><summary>Afficher / masquer le tableau</summary><div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Reçu</th>
+                    <th>Membre</th>
+                    <th>Précision</th>
+                    <th>Date de paiement</th>
+                    <th>Montant</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for x in other_contributions %}
+                <tr>
+                    <td>{{ x.receipt_number|default:"?" }}</td>
+                    <td>{{ x.member.get_full_name|default:x.member.username }}</td>
+                    <td>{{ x.note|default:"—" }}</td>
+                    <td>{{ x.paid_on|date:"d/m/Y" }}</td>
+                    <td><strong>{{ x.amount|floatformat:2 }} FC</strong></td>
+                    <td>
+                        <a href="{% url 'contribution_receipt_pdf' x.pk %}">Reçu PDF</a>
+                        {% if privileged %}
+                            | <a href="{% url 'edit_contribution' x.pk %}">Modifier</a>
+                            | <a href="{% url 'delete_contribution' x.pk %}">Supprimer</a>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="6">Aucun autre paiement enregistré.</td></tr>
+                {% endfor %}
+
+                <tr><td colspan="4"><strong>Total autres paiements</strong></td><td><strong>{{ other_total|floatformat:2 }} FC</strong></td><td>—</td></tr>
+            </tbody>
+        </table>
+    </div></details>
+</section>
+
+<!-- DÉPENSES : ACHATS DE SUPPORTS -->
+{% if privileged %}
+<section class="panel">
+    <div class="panel-heading">
+        <div>
+            <span class="eyebrow">SORTIES DE CAISSE</span>
+            <h2>Achats de supports</h2>
+        </div>
+    </div>
+    <details class="finance-toggle"><summary>Afficher / masquer le tableau</summary><div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Titre du cours</th>
+                    <th>Montant</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for x in support_expenses %}
+                <tr>
+                    <td>{{ x.spent_on|date:"d/m/Y" }}</td>
+                    <td>{{ x.description }}</td>
+                    <td><strong>{{ x.amount|floatformat:2 }} FC</strong></td>
+                    <td>
+                        <a href="{% url 'edit_expense' x.pk %}">Modifier</a>
+                        |
+                        <a href="{% url 'delete_expense' x.pk %}">Supprimer</a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="4">Aucun achat de support enregistré.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div></details>
+</section>
+
+<!-- DÉPENSES : PRATIQUES -->
+<section class="panel">
+    <div class="panel-heading">
+        <div>
+            <span class="eyebrow">SORTIES DE CAISSE</span>
+            <h2>Pratiques</h2>
+        </div>
+    </div>
+    <details class="finance-toggle"><summary>Afficher / masquer le tableau</summary><div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Titre du cours</th>
+                    <th>Montant</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for x in practice_expenses %}
+                <tr>
+                    <td>{{ x.spent_on|date:"d/m/Y" }}</td>
+                    <td>{{ x.description }}</td>
+                    <td><strong>{{ x.amount|floatformat:2 }} FC</strong></td>
+                    <td>
+                        <a href="{% url 'edit_expense' x.pk %}">Modifier</a>
+                        |
+                        <a href="{% url 'delete_expense' x.pk %}">Supprimer</a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="4">Aucune dépense de pratique enregistrée.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div></details>
+</section>
+
+<!-- DÉPENSES : ANNIVERSAIRES -->
+<section class="panel">
+    <div class="panel-heading">
+        <div>
+            <span class="eyebrow">SORTIES DE CAISSE</span>
+            <h2>Anniversaires</h2>
+        </div>
+    </div>
+    <details class="finance-toggle"><summary>Afficher / masquer le tableau</summary><div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Nom du membre concerné</th>
+                    <th>Montant</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for x in birthday_expenses %}
+                <tr>
+                    <td>{{ x.spent_on|date:"d/m/Y" }}</td>
+                    <td>{{ x.description }}</td>
+                    <td><strong>{{ x.amount|floatformat:2 }} FC</strong></td>
+                    <td>
+                        <a href="{% url 'edit_expense' x.pk %}">Modifier</a>
+                        |
+                        <a href="{% url 'delete_expense' x.pk %}">Supprimer</a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="4">Aucune dépense d'anniversaire enregistrée.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div></details>
+</section>
+
+<!-- AUTRES DÉPENSES -->
+<section class="panel">
+    <div class="panel-heading">
+        <div>
+            <span class="eyebrow">SORTIES DE CAISSE</span>
+            <h2>Autres dépenses</h2>
+        </div>
+    </div>
+    <details class="finance-toggle"><summary>Afficher / masquer le tableau</summary><div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Motif / Description</th>
+                    <th>Montant</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for x in other_expenses %}
+                <tr>
+                    <td>{{ x.spent_on|date:"d/m/Y" }}</td>
+                    <td>
+                        {{ x.motive }} — {{ x.description }}
+                    </td>
+                    <td><strong>{{ x.amount|floatformat:2 }} FC</strong></td>
+                    <td>
+                        <a href="{% url 'edit_expense' x.pk %}">Modifier</a>
+                        |
+                        <a href="{% url 'delete_expense' x.pk %}">Supprimer</a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="4">Aucune autre dépense enregistrée.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div></details>
+</section>
+{% endif %}
+
 {% endblock %}

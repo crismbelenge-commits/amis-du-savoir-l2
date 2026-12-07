@@ -88,10 +88,34 @@ class ContributionForm(forms.ModelForm):
         )
 
     def clean(self):
+
+
         cleaned_data = super().clean()
 
         motive = cleaned_data.get("motive")
         weekly_fee = cleaned_data.get("weekly_fee")
+        note = (cleaned_data.get("note") or "").strip()
+
+        # Une précision est exigée pour les cotisations non hebdomadaires.
+        other_motives = {
+            Contribution.BIRTHDAY,
+            Contribution.SUPPORT,
+            Contribution.PRACTICE,
+            Contribution.OTHER,
+        }
+
+        if motive in other_motives and not note:
+            ancienne_note = (
+                (self.instance.note or "").strip()
+                if self.instance.pk else ""
+            )
+
+            # Préserver les anciennes cotisations sans précision.
+            if not self.instance.pk or ancienne_note:
+                self.add_error(
+                    "note",
+                    "Veuillez préciser le motif de cette cotisation."
+                )
 
         if motive == Contribution.WEEKLY and not weekly_fee:
             self.add_error(
@@ -135,9 +159,36 @@ class ContributionForm(forms.ModelForm):
 
 
 class ExpenseForm(forms.ModelForm):
+    MOTIVE_CHOICES = [
+        ("SUPPORT", "Achat support"),
+        ("PRACTICE", "Pratique"),
+        ("BIRTHDAY", "Anniversaire"),
+        ("OTHER", "Autre"),
+    ]
+
+    motive = forms.ChoiceField(
+        choices=MOTIVE_CHOICES,
+        label="Motif de la dépense",
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+
+        current = getattr(self.instance, "motive", None)
+
+        known_values = [
+            value for value, label in self.MOTIVE_CHOICES
+        ]
+
+        # Garder les anciens motifs pour permettre leur modification.
+        if self.instance.pk and current and current not in known_values:
+            self.fields["motive"].choices = [
+                *self.MOTIVE_CHOICES,
+                (current, f"Ancien motif : {current}"),
+            ]
+
     class Meta:
         model = Expense
-
         fields = [
             "motive",
             "description",
@@ -147,12 +198,11 @@ class ExpenseForm(forms.ModelForm):
         ]
 
         widgets = {
-            "spent_on": forms.DateInput(attrs={
-                "type": "date"
-            }),
+            "description": forms.Textarea(attrs={"rows": 3}),
+            "spent_on": forms.DateInput(attrs={"type": "date"}),
             "amount": forms.NumberInput(attrs={
                 "min": "0.01",
-                "step": "0.01"
+                "step": "0.01",
             }),
         }
 
