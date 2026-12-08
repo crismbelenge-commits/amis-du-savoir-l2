@@ -577,13 +577,50 @@ def finance(request):
             member=request.user
         ).select_related("weekly_fee").order_by("-paid_on")
         expenses = Expense.objects.none()
+    # Filtrage des op?rations selon le mois s?lectionn?
+    contributions = contributions.filter(
+        paid_on__year=month_start.year,
+        paid_on__month=month_start.month,
+    )
+    expenses = expenses.filter(
+        spent_on__year=month_start.year,
+        spent_on__month=month_start.month,
+    )
+
+    # Recettes par cat?gorie
     weekly_contributions = contributions.filter(motive="WEEKLY")
     birthday_contributions = contributions.filter(motive="BIRTHDAY")
     support_contributions = contributions.filter(motive="SUPPORT")
     practice_contributions = contributions.filter(motive="PRACTICE")
     other_contributions = contributions.filter(motive="OTHER")
-    total_in = contributions.aggregate(v=Sum("amount"))["v"] or Decimal("0")
-    total_out = expenses.aggregate(v=Sum("amount"))["v"] or Decimal("0")
+
+    def sum_amount(queryset):
+        return queryset.aggregate(total=Sum("amount"))["total"] or Decimal("0")
+
+    weekly_total = sum_amount(weekly_contributions)
+    birthday_total = sum_amount(birthday_contributions)
+    support_total = sum_amount(support_contributions)
+    practice_total = sum_amount(practice_contributions)
+    other_total = sum_amount(other_contributions)
+
+    # Total g?n?ral : toutes les recettes du mois
+    total_in = sum_amount(contributions)
+
+    # D?penses par cat?gorie
+    support_expenses = expenses.filter(motive="SUPPORT")
+    practice_expenses = expenses.filter(motive="PRACTICE")
+    birthday_expenses = expenses.filter(motive="BIRTHDAY")
+    other_expenses = expenses.exclude(
+        motive__in=["SUPPORT", "PRACTICE", "BIRTHDAY"]
+    )
+
+    support_expenses_total = sum_amount(support_expenses)
+    practice_expenses_total = sum_amount(practice_expenses)
+    birthday_expenses_total = sum_amount(birthday_expenses)
+    other_expenses_total = sum_amount(other_expenses)
+
+    # Total g?n?ral : toutes les d?penses du mois
+    total_out = sum_amount(expenses)
 
     fees = list(
         WeeklyFee.objects.filter(month=month_start).order_by("week_number")
@@ -674,19 +711,19 @@ def finance(request):
     if payment_filter == "unpaid":
         weekly_rows = [
             row for row in weekly_rows
-            if any(w["status"] == "Impay?" for w in row["weeks"])
+            if any(w["status"] == "Impayé" for w in row["weeks"])
         ]
     elif payment_filter == "partial":
         weekly_rows = [
             row for row in weekly_rows
-            if any(w["status"] == "Partiellement pay?" for w in row["weeks"])
+            if any(w["status"] == "Partiellement payé" for w in row["weeks"])
         ]
     elif payment_filter == "paid":
         weekly_rows = [
             row for row in weekly_rows
             if configured_weeks > 0
             and all(
-                w["status"] == "Pay?"
+                w["status"] == "Payé"
                 for w in row["weeks"]
                 if w["fee"]
             )
@@ -712,6 +749,15 @@ def finance(request):
         "birthday_expenses": birthday_expenses,
         "other_expenses": other_expenses,
         "total_in": total_in,
+        "weekly_total": weekly_total,
+        "birthday_total": birthday_total,
+        "support_total": support_total,
+        "practice_total": practice_total,
+        "other_total": other_total,
+        "support_expenses_total": support_expenses_total,
+        "practice_expenses_total": practice_expenses_total,
+        "birthday_expenses_total": birthday_expenses_total,
+        "other_expenses_total": other_expenses_total,
         "total_out": total_out,
         "balance": total_in - total_out,
         "privileged": privileged,

@@ -1,4 +1,4 @@
-{% load static %}
+﻿{% load static %}
 <!doctype html>
 <html lang="fr">
 <head>
@@ -6,17 +6,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#10243e">
   <title>{% block title %}Amis du Savoir L2{% endblock %}</title>
-  <link rel="stylesheet" href="{% static 'core/css/site.css' %}?v=20261205_0115">
+  <link rel="stylesheet" href="{% static 'core/css/site.css' %}?v=20261208_2020">
 </head>
 <body>
 <header class="topbar">
   <a class="brand" href="{% url 'home' %}" aria-label="Amis du Savoir, accueil">
     <span class="brand-mark">AS</span>
-    <span class="brand-name">Amis du <b>Savoir</b><small>COMMUNAUTÉ L2</small></span>
+    <span class="brand-name">Amis du <b>Savoir</b><small>COMMUNAUTÃ‰ L2</small></span>
   </a>
 
-  <button class="menu-toggle" type="button" aria-label="Ouvrir le menu" aria-expanded="false" aria-controls="primary-nav">☰</button>
-  <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Basculer le mode sombre">🌙 Sombre</button>
+  <button class="menu-toggle" type="button" aria-label="Ouvrir le menu" aria-expanded="false" aria-controls="primary-nav">â˜°</button>
+  <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Basculer le mode sombre">ðŸŒ™ Sombre</button>
 
   <nav class="nav" id="primary-nav" aria-label="Navigation principale">
     {% if user.is_authenticated %}
@@ -77,42 +77,42 @@
 <nav class="quickbar" aria-label="Accès rapide">
 
   <a href="{% url 'dashboard' %}">
-    <span class="quick-icon">⌂</span>
+    <span class="quick-icon">&#128100;</span>
     <span>Accueil</span>
   </a>
 
   <a href="{% url 'members' %}">
-    <span class="quick-icon">♧</span>
+    <span class="quick-icon">â™§</span>
     <span>Membres</span>
   </a>
 
   <a href="{% url 'courses' %}">
-    <span class="quick-icon">▤</span>
+    <span class="quick-icon">â–¤</span>
     <span>Cours</span>
   </a>
 
   <a href="{% url 'topics' %}">
-    <span class="quick-icon">☏</span>
+    <span class="quick-icon">â˜</span>
     <span>Discussion</span>
   </a>
 
   <a href="{% url 'quiz_list' %}">
-    <span class="quick-icon">📝</span>
+    <span class="quick-icon">ðŸ“</span>
     <span>Quiz</span>
   </a>
 
   <a href="/quiz/resultats/">
-    <span class="quick-icon">🏆</span>
+    <span class="quick-icon">ðŸ†</span>
     <span>Résultats</span>
   </a>
 
   <a href="{% url 'finance' %}">
-    <span class="quick-icon">₣</span>
+    <span class="quick-icon">â‚£</span>
     <span>Caisse</span>
   </a>
 
   <a href="{% url 'profile' %}">
-    <span class="quick-icon">☺</span>
+    <span class="quick-icon">â˜º</span>
     <span>Profil</span>
   </a>
 
@@ -136,7 +136,7 @@
     <b>Amis du Savoir L2</b>
     <p>Ensemble pour apprendre, progresser et réussir.</p>
   </div>
-  <span>© {% now "Y" %} · Communauté étudiante</span>
+  <span>&#169; {% now "Y" %} &#183; Communauté étudiante</span>
 </footer>
 
 <script src="{% static 'core/js/site.js' %}" defer></script>

@@ -16,7 +16,7 @@
 
 <div class="metric-grid finance-metrics">
     <div class="metric">
-        <span class="metric-label">Cotisations enregistrées</span>
+        <span class="metric-label">Total des recettes encaissées</span>
         <strong>{{ total_in|floatformat:2 }} <small>FC</small></strong>
     </div>
     {% if privileged %}
@@ -30,6 +30,65 @@
     </div>
     {% endif %}
 </div>
+
+<section class="panel" style="margin-bottom:20px">
+    <div class="panel-heading">
+        <div>
+            <span class="eyebrow">RÉCAPITULATIF</span>
+            <h2>Détail des recettes — {{ month_label }}</h2>
+        </div>
+    </div>
+
+    <div class="metric-grid finance-metrics">
+        <div class="metric">
+            <span class="metric-label">Cotisations hebdomadaires</span>
+            <strong>{{ weekly_total|floatformat:2 }} FC</strong>
+        </div>
+        <div class="metric">
+            <span class="metric-label">Anniversaires reçus</span>
+            <strong>{{ birthday_total|floatformat:2 }} FC</strong>
+        </div>
+        <div class="metric">
+            <span class="metric-label">Supports reçus</span>
+            <strong>{{ support_total|floatformat:2 }} FC</strong>
+        </div>
+        <div class="metric">
+            <span class="metric-label">Pratiques reçues</span>
+            <strong>{{ practice_total|floatformat:2 }} FC</strong>
+        </div>
+        <div class="metric">
+            <span class="metric-label">Autres recettes</span>
+            <strong>{{ other_total|floatformat:2 }} FC</strong>
+        </div>
+    </div>
+
+    {% if privileged %}
+    <div class="panel-heading">
+        <div>
+            <h2>Détail des dépenses</h2>
+        </div>
+    </div>
+
+    <div class="metric-grid finance-metrics">
+        <div class="metric">
+            <span class="metric-label">Dépenses supports</span>
+            <strong>{{ support_expenses_total|floatformat:2 }} FC</strong>
+        </div>
+        <div class="metric">
+            <span class="metric-label">Dépenses pratiques</span>
+            <strong>{{ practice_expenses_total|floatformat:2 }} FC</strong>
+        </div>
+        <div class="metric">
+            <span class="metric-label">Dépenses anniversaires</span>
+            <strong>{{ birthday_expenses_total|floatformat:2 }} FC</strong>
+        </div>
+        <div class="metric">
+            <span class="metric-label">Autres dépenses</span>
+            <strong>{{ other_expenses_total|floatformat:2 }} FC</strong>
+        </div>
+    </div>
+    {% endif %}
+</section>
 
 <!-- TABLEAU 1 : SUIVI HEBDOMADAIRE -->
 <section class="panel week-panel">
